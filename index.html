@@ -1,1853 +1,1612 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="家計簿ノート" />
-  <title>家計簿ノート（完全版）</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --primary: #00a6f4;
-      --primary-light: #29b6f6;
-      --border-light: #b3e5fc;
-      --bg-summary: #e1f5fe;
-      --bg-highlight: #fef6dc;
-      --danger: #e53935;
-    }
-    * {
-      -webkit-tap-highlight-color: transparent;
-      box-sizing: border-box;
-    }
-    body {
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
-      background-color: #ebf5fa;
-      color: #222;
-      margin: 0;
-      padding: 0;
-    }
-    .app-shell {
-      max-width: 430px;
-      margin: 0 auto;
-      min-height: 100dvh;
-      background: #ffffff;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      box-shadow: 0 0 24px rgba(0, 120, 180, 0.12);
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    .matrix-scroll {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .matrix-scroll::-webkit-scrollbar {
-      height: 4px;
-    }
-    .matrix-scroll::-webkit-scrollbar-thumb {
-      background: #b3e5fc;
-      border-radius: 9999px;
-    }
-    .sticky-col {
-      position: sticky;
-      left: 0;
-      z-index: 10;
-      box-shadow: 2px 0 6px -2px rgba(0, 140, 200, 0.16);
-    }
-    @keyframes popIn {
-      from { transform: scale(0.92); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop-in { animation: popIn 0.18s ease-out; }
-    @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0.7; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    .animate-slide-up { animation: slideUp 0.22s ease-out; }
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    .animate-fade-in { animation: fadeIn 0.16s ease-out; }
-    .calc-btn {
-      background-color: #00a6f4;
-      color: #ffffff;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-      transition: background-color 0.08s ease, transform 0.06s ease;
-    }
-    .calc-btn:active {
-      background-color: #0088cc;
-      transform: scale(0.97);
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="家計簿" />
+<title>家計簿</title>
+<style>
+  :root {
+    --blue: #00A5F0;
+    --blue-dark: #0088CC;
+    --blue-light: #E8F7FE;
+    --blue-header: #D9F2FD;
+    --cream: #FEF6DC;
+    --border: #C5E8FA;
+    --text: #1E293B;
+    --muted: #64748B;
+    --danger: #E11D48;
+    --bg: #F1F5F9;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg); color: var(--text);
+    overscroll-behavior: none;
+  }
+  #app {
+    display: flex; flex-direction: column;
+    height: 100dvh; max-width: 520px; margin: 0 auto;
+    background: #fff; box-shadow: 0 0 24px rgba(0,0,0,0.08);
+    position: relative; overflow: hidden;
+  }
+
+  /* Top Toolbar */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
+    background: #fff; border-bottom: 1px solid #E2E8F0;
+    flex-shrink: 0; gap: 6px;
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    border: 1.5px solid var(--blue); background: #fff; color: var(--blue);
+    border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  }
+  .icon-btn.circle { padding: 5px 8px; border: none; font-size: 18px; }
+  .icon-btn:active { background: var(--blue-light); }
+
+  /* Header Bar */
+  .header-bar {
+    background: var(--blue); color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; flex-shrink: 0;
+  }
+  .year-nav { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
+  .year-btn {
+    background: rgba(255,255,255,0.2); border: none; color: #fff;
+    width: 28px; height: 28px; border-radius: 50%; font-size: 16px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .page-badge { font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.22); padding: 3px 10px; border-radius: 999px; }
+
+  /* Main Scroll Table */
+  .table-wrap {
+    flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
+    background: #fff; position: relative;
+  }
+  table.sheet {
+    border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%;
+    font-size: 13px;
+  }
+  table.sheet th, table.sheet td {
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid #E5F4FC;
+    padding: 0; white-space: nowrap;
+  }
+  table.sheet thead th {
+    position: sticky; top: 0; z-index: 3;
+    background: var(--blue-header); color: var(--blue-dark);
+    font-weight: 700; padding: 8px 10px; text-align: center;
+    border-bottom: 2px solid var(--blue);
+  }
+  table.sheet th.col-name, table.sheet td.col-name {
+    position: sticky; left: 0; z-index: 2;
+    background: #fff; min-width: 148px; max-width: 164px;
+    border-right: 2px solid var(--border);
+  }
+  table.sheet thead th.col-name { z-index: 4; background: var(--blue-header); text-align: left; }
+  table.sheet tr.selected-row td.col-name,
+  table.sheet tr.selected-row td.col-val { background: var(--cream) !important; }
+  table.sheet tr.summary-row td {
+    background: var(--blue-light); font-weight: 800; color: var(--blue-dark);
+    position: sticky; bottom: 0; z-index: 2; border-top: 2px solid var(--blue);
+  }
+  table.sheet tr.summary-row td.col-name { z-index: 3; }
+
+  .cat-cell {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 8px; gap: 4px; cursor: pointer;
+  }
+  .cat-name-text {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-weight: 600; flex: 1;
+  }
+  .edit-mini {
+    border: none; background: transparent; color: var(--blue); font-size: 13px;
+    padding: 2px 4px; cursor: pointer; flex-shrink: 0;
+  }
+  .val-cell {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 8px; min-width: 88px; gap: 4px; cursor: pointer;
+  }
+  .plus-mini {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 1.5px solid #93D5F7; color: var(--blue);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; line-height: 1; flex-shrink: 0; background: #fff;
+  }
+  .val-num { font-variant-numeric: tabular-nums; font-weight: 600; margin-left: auto; }
+  .val-num.neg { color: var(--danger); }
+  .val-num.zero { color: #94A3B8; font-weight: 400; }
+
+  .add-cat-bar { padding: 12px; text-align: center; background: #fff; }
+  .add-cat-btn {
+    width: 100%; padding: 10px; border: 1.5px dashed var(--blue);
+    background: #F8FCFF; color: var(--blue-dark); border-radius: 10px;
+    font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+
+  /* Bottom Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: #fff; border-top: 1px solid #E2E8F0;
+    padding-bottom: env(safe-area-inset-bottom); flex-shrink: 0;
+  }
+  .tab-btn {
+    border: none; background: #fff; color: var(--muted);
+    padding: 11px 4px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border-top: 2.5px solid transparent;
+  }
+  .tab-btn.active { color: var(--blue); border-top-color: var(--blue); background: #F5FBFF; }
+
+  /* Detail View Overlay */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.45);
+    z-index: 50; display: none; align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .overlay.center { align-items: center; padding: 12px; }
+
+  .detail-sheet {
+    width: 100%; max-width: 520px; height: 100dvh; background: #fff;
+    display: flex; flex-direction: column;
+  }
+  .detail-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: calc(env(safe-area-inset-top) + 10px) 12px 10px;
+    border-bottom: 1px solid #E2E8F0; background: #fff; flex-shrink: 0;
+  }
+  .back-btn {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid #CBD5E1;
+    background: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .detail-title { font-size: 16px; font-weight: 800; }
+  .detail-month-bar {
+    background: var(--blue); color: #fff; display: flex; align-items: center;
+    justify-content: space-between; padding: 10px 14px; flex-shrink: 0;
+  }
+  .detail-list-wrap {
+    flex: 1; overflow-y: auto; position: relative; background: #fff;
+    padding-bottom: 84px; /* space for floating + button */
+  }
+  .tx-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+  }
+  .tx-row.selected { background: var(--cream); }
+  .tx-left { display: flex; flex-direction: column; gap: 3px; }
+  .tx-date { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .tx-note { font-size: 13px; color: var(--text); }
+  .tx-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .tx-pm { font-size: 12px; }
+  .tx-amount { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .fab-wrap {
+    position: sticky; bottom: 12px; display: flex; justify-content: flex-end;
+    padding-right: 16px; pointer-events: none; margin-top: -64px;
+  }
+  .fab {
+    pointer-events: auto;
+    width: 54px; height: 54px; border-radius: 50%; border: none;
+    background: #67C5F7; color: #fff; font-size: 32px; line-height: 1;
+    box-shadow: 0 4px 12px rgba(0,165,240,0.4); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .detail-footer {
+    background: var(--blue-light); border-top: 2px solid var(--blue);
+    padding: 10px 14px calc(env(safe-area-inset-bottom) + 10px);
+    flex-shrink: 0;
+  }
+  .detail-total-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 800; margin-bottom: 4px;
+  }
+  .detail-total-label { color: var(--blue-dark); font-size: 14px; }
+  .detail-total-val { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .detail-pm-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--blue-dark); font-variant-numeric: tabular-nums;
+  }
+
+  /* Modal Card */
+  .modal-card {
+    width: 100%; max-width: 460px; max-height: 90dvh; overflow-y: auto;
+    background: #fff; border-radius: 18px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .modal-head h3 { margin: 0; font-size: 16px; }
+  .close-btn {
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: #F1F5F9; font-size: 16px; cursor: pointer;
+  }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 10px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+    font-size: 14px; background: #fff; color: var(--text);
+  }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    flex: 1; padding: 10px; border-radius: 999px; border: none;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-secondary { background: #E2E8F0; color: var(--text); }
+  .btn-danger { background: #FFE4E6; color: var(--danger); }
+  .btn-outline { background: #fff; color: var(--blue); border: 1.5px solid var(--blue); }
+
+  /* Numpad Modal */
+  .numpad-card {
+    width: 100%; max-width: 380px; background: #D9F2FD;
+    border-radius: 24px; padding: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+  }
+  .np-screen {
+    background: #fff; border: 3px solid var(--blue); border-radius: 16px;
+    padding: 10px; margin-bottom: 10px;
+  }
+  .np-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .np-chip {
+    background: #F1F5F9; border: none; border-radius: 8px; padding: 6px 8px;
+    font-size: 12px; font-weight: 700; color: var(--text); text-align: center;
+  }
+  .np-note {
+    width: 100%; background: #F1F5F9; border: none; border-radius: 8px;
+    padding: 6px 8px; font-size: 13px; margin-bottom: 8px;
+  }
+  .np-amount-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .np-pm-btn {
+    border: 1px solid #CBD5E1; background: #F8FAFC; border-radius: 10px;
+    padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 62px;
+  }
+  .np-display {
+    font-size: 30px; font-weight: 800; text-align: right; flex: 1;
+    font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis;
+  }
+  .np-expr { font-size: 11px; color: var(--muted); text-align: right; min-height: 14px; }
+  .np-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .np-key {
+    background: var(--blue); color: #fff; border: none; border-radius: 10px;
+    height: 48px; font-size: 20px; font-weight: 700; cursor: pointer;
+  }
+  .np-key:active { background: var(--blue-dark); }
+  .np-tax-col { display: flex; flex-direction: column; gap: 3px; }
+  .np-tax-btn {
+    flex: 1; background: var(--blue); color: #fff; border: none; border-radius: 7px;
+    font-size: 10px; font-weight: 700; cursor: pointer;
+  }
+  .np-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+
+  /* Segment Switch */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #F1F5F9; padding: 3px; border-radius: 10px; margin-bottom: 8px; }
+  .seg button {
+    border: none; background: transparent; padding: 7px; border-radius: 8px;
+    font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .seg button.active { background: #fff; color: var(--blue-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+  /* Fixed Rules */
+  .rule-card {
+    border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px;
+    margin-bottom: 10px; background: #F8FCFF;
+  }
+  .rule-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .rule-title { font-weight: 800; font-size: 14px; }
+  .rule-meta { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: #E0F2FE; color: var(--blue-dark);
+  }
+  .switch { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; background: #CBD5E1; border-radius: 999px; transition: .2s; cursor: pointer;
+  }
+  .slider:before {
+    content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: .2s;
+  }
+  .switch input:checked + .slider { background: var(--blue); }
+  .switch input:checked + .slider:before { transform: translateX(18px); }
+
+  .hint-box {
+    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px;
+    padding: 8px 10px; font-size: 12px; color: #475569; line-height: 1.5;
+  }
+  .toast {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.9); color: #fff; padding: 8px 14px;
+    border-radius: 999px; font-size: 12px; font-weight: 700;
+    z-index: 100; display: none; white-space: nowrap;
+  }
+  .toast.show { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <!-- ==================== メインビュー（1月〜12月横スクロール） ==================== -->
-    <div id="main-view" class="flex flex-col flex-1 pb-20">
-      <header class="sticky top-0 z-30 bg-white border-b border-sky-100 px-3 pt-2 pb-2">
-        <div class="flex items-center justify-between gap-1">
-          <div class="flex items-center gap-1.5">
-            <button id="btn-open-settings" title="設定・CSV" class="w-9 h-9 rounded-full flex items-center justify-center text-[#00a6f4] hover:bg-sky-50 active:scale-95 transition">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </button>
-            <button id="btn-open-memo" title="メモ" class="w-9 h-9 rounded-full flex items-center justify-center text-[#00a6f4] hover:bg-sky-50 active:scale-95 transition">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-            </button>
-            <button id="btn-open-fixed" class="px-2.5 h-8 rounded-full bg-sky-50 border border-[#00a6f4] text-[#00a6f4] text-xs font-bold flex items-center gap-1 hover:bg-sky-100 active:scale-95 transition">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              <span>固定費</span>
-            </button>
-            <button id="btn-open-cat-manager" class="px-2.5 h-8 rounded-full border border-[#00a6f4] text-[#00a6f4] text-xs font-semibold hover:bg-sky-50 active:scale-95 transition">
-              ＋費目
-            </button>
-          </div>
-          <button id="btn-today" class="px-2.5 h-8 rounded-lg border border-[#00a6f4] text-[#00a6f4] text-xs font-semibold hover:bg-sky-50 active:scale-95 transition shrink-0">
-            今月へ
-          </button>
-        </div>
-      </header>
-
-      <main class="px-2 pt-2 flex-1">
-        <div class="rounded-xl overflow-hidden border border-[#00a6f4] bg-white shadow-sm">
-          <div id="matrix-scroll-wrap" class="matrix-scroll">
-            <table id="matrix-table" class="border-collapse w-max min-w-full text-slate-800">
-              <thead id="matrix-thead"></thead>
-              <tbody id="matrix-tbody"></tbody>
-              <tfoot id="matrix-tfoot"></tfoot>
-            </table>
-          </div>
-        </div>
-
-        <div class="mt-2.5 px-1">
-          <button id="btn-add-category-inline" class="w-full py-2.5 rounded-xl border border-dashed border-[#00a6f4] text-[#00a6f4] text-sm font-semibold hover:bg-sky-50 active:scale-[0.99] transition">
-            ＋ このページに項目を追加
-          </button>
-        </div>
-
-        <p class="mt-2.5 text-center text-[11px] text-slate-400">
-          ←→ 横スクロールで1月〜12月・合計を表示 ／ セルの「＋」でテンキー入力
-        </p>
-      </main>
+<div id="app">
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <button class="icon-btn circle" id="btnSettings" title="設定・CSV">⚙️</button>
+      <button class="icon-btn" id="btnFixed">🔁 固定費</button>
+      <button class="icon-btn" id="btnAddCatTop">＋費目</button>
     </div>
+    <button class="icon-btn" id="btnThisMonth">今月へ</button>
+  </div>
 
-    <!-- ==================== 内訳ビュー ==================== -->
-    <div id="detail-view" class="hidden flex-col flex-1 pb-16 bg-white">
-      <header class="sticky top-0 z-20 bg-white px-3 py-2.5 flex items-center justify-between border-b border-sky-100">
-        <button id="btn-detail-back" class="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-95 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
+  <!-- Year & Page Header -->
+  <div class="header-bar">
+    <div class="year-nav">
+      <button class="year-btn" id="btnPrevYear">‹</button>
+      <span id="yearLabel">2026年</span>
+      <button class="year-btn" id="btnNextYear">›</button>
+    </div>
+    <div class="page-badge" id="pageBadge">2ページ目</div>
+  </div>
+
+  <!-- Main Table -->
+  <div class="table-wrap" id="tableWrap">
+    <table class="sheet" id="sheetTable"></table>
+    <div class="add-cat-bar" id="addCatBar">
+      <button class="add-cat-btn" id="btnAddCat">＋ このページに項目を追加</button>
+      <div style="font-size:11px; color:#64748B; margin-top:6px;">
+        ←→ 横スクロールで1月〜12月・合計を表示 ／ セルの「＋」でテンキー入力
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Tabs -->
+  <div class="tabs" id="bottomTabs">
+    <button class="tab-btn" data-page="1">1ページ</button>
+    <button class="tab-btn active" data-page="2">2ページ</button>
+    <button class="tab-btn" data-page="3">3ページ</button>
+    <button class="tab-btn" data-page="4">4ページ</button>
+    <button class="tab-btn" data-page="5">5ページ</button>
+  </div>
+</div>
+
+<!-- Detail View Overlay -->
+<div class="overlay" id="detailOverlay">
+  <div class="detail-sheet">
+    <div class="detail-head">
+      <button class="back-btn" id="btnCloseDetail">‹</button>
+      <div class="detail-title" id="detailTitle">内訳</div>
+      <button class="icon-btn circle" id="btnEditCatFromDetail" title="費目を編集">✏️</button>
+    </div>
+    <div class="detail-month-bar">
+      <button class="year-btn" id="btnDetailPrevMonth">‹</button>
+      <div style="text-align:center;">
+        <div style="font-weight:800; font-size:16px;" id="detailMonthLabel">12月</div>
+        <div style="font-size:11px; opacity:0.9;" id="detailMonthRange">12/1-12/31</div>
+      </div>
+      <button class="year-btn" id="btnDetailNextMonth">›</button>
+    </div>
+    <div class="detail-list-wrap" id="detailListWrap">
+      <div id="detailList"></div>
+      <div class="fab-wrap">
+        <button class="fab" id="btnDetailAdd">＋</button>
+      </div>
+    </div>
+    <div class="detail-footer">
+      <div class="detail-total-row">
+        <span class="detail-total-label" id="detailCountLabel">合計 (0件)</span>
+        <span class="detail-total-val" id="detailTotalVal">0</span>
+      </div>
+      <div class="detail-pm-row" id="detailPmRow"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Numpad Modal -->
+<div class="overlay center" id="numpadOverlay">
+  <div class="numpad-card">
+    <div class="np-screen">
+      <div class="np-top">
+        <input type="date" id="npDate" class="np-chip" />
+        <select id="npCat" class="np-chip"></select>
+      </div>
+      <input type="text" id="npNote" class="np-note" placeholder="内容を記入" />
+      <div class="np-amount-row">
+        <button type="button" class="np-pm-btn" id="npPmBtn">
+          <span id="npPmIcon" style="font-size:16px;">💳</span>
+          <span id="npPmLabel">クレカ</span>
         </button>
-        <h1 id="detail-title" class="text-[16px] font-bold text-slate-800 truncate max-w-[68%]">内訳</h1>
-        <button id="btn-detail-edit-cat" title="費目名を変更" class="w-9 h-9 rounded-full flex items-center justify-center text-[#00a6f4] hover:bg-sky-50 active:scale-95 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-          </svg>
-        </button>
-      </header>
-
-      <main class="px-2 pt-2 flex-1 flex flex-col">
-        <div class="rounded-xl overflow-hidden border border-[#00a6f4] flex-1 flex flex-col bg-white shadow-sm">
-          <div class="bg-gradient-to-r from-[#00a6f4] to-[#29b6f6] text-white flex items-center justify-between px-3 py-2.5">
-            <button id="btn-detail-prev-month" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/20 active:scale-95">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-            </button>
-            <div class="text-center leading-tight">
-              <div id="detail-month-label" class="text-[16px] font-bold">12月</div>
-              <div id="detail-range-label" class="text-[11px] opacity-90">12/1-12/31</div>
-            </div>
-            <button id="btn-detail-next-month" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/20 active:scale-95">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-            </button>
-          </div>
-
-          <!-- 明細リスト＋右下の「＋」ボタンを合計エリアの上に配置して被りを完全防止 -->
-          <div class="relative flex-1 flex flex-col min-h-[280px]">
-            <div id="detail-list" class="flex-1 divide-y divide-sky-100 overflow-y-auto pb-20"></div>
-            <button id="btn-detail-add-tx" title="明細を追加" class="absolute bottom-3 right-3 w-14 h-14 rounded-full bg-[#29b6f6] hover:bg-[#00a6f4] text-white shadow-lg flex items-center justify-center active:scale-95 transition z-10">
-              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-            </button>
-          </div>
-
-          <!-- 合計・決済内訳エリア -->
-          <div class="bg-[#e1f5fe] border-t border-[#00a6f4] px-3 py-2.5 shrink-0">
-            <div class="flex items-end justify-between border-b border-sky-200 pb-1.5">
-              <span id="detail-count-label" class="text-sm font-semibold text-[#00a6f4]">合計 (0件)</span>
-              <span id="detail-total-amount" class="text-2xl font-bold text-slate-800 tabular-nums">0</span>
-            </div>
-            <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-600 tabular-nums">
-              <span class="font-semibold text-[#00a6f4]">決済内訳</span>
-              <div id="detail-payment-breakdown" class="flex items-center gap-2.5 flex-wrap justify-end"></div>
-            </div>
-          </div>
+        <div style="flex:1; overflow:hidden;">
+          <div class="np-expr" id="npExpr"></div>
+          <div class="np-display" id="npDisplay">0</div>
         </div>
-      </main>
-    </div>
-
-    <!-- ==================== 下部ナビゲーション（1〜5ページ） ==================== -->
-    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t border-slate-200 z-30 pb-[env(safe-area-inset-bottom)]">
-      <div class="grid grid-cols-5 h-14">
-        <button data-page="1" class="nav-tab text-[13px] font-medium text-slate-400 flex items-center justify-center transition">1ページ</button>
-        <button data-page="2" class="nav-tab text-[13px] font-medium text-slate-400 flex items-center justify-center transition">2ページ</button>
-        <button data-page="3" class="nav-tab text-[13px] font-medium text-slate-400 flex items-center justify-center transition">3ページ</button>
-        <button data-page="4" class="nav-tab text-[13px] font-medium text-slate-400 flex items-center justify-center transition">4ページ</button>
-        <button data-page="5" class="nav-tab text-[13px] font-medium text-slate-400 flex items-center justify-center transition">5ページ</button>
-      </div>
-    </nav>
-  </div>
-
-  <!-- ==================== モーダル：固定費管理 ==================== -->
-  <div id="modal-fixed" class="hidden fixed inset-0 z-50 bg-black/45 flex items-end justify-center animate-fade-in">
-    <div class="w-full max-w-[430px] bg-white rounded-t-2xl p-4 pb-6 shadow-2xl max-h-[90dvh] flex flex-col animate-slide-up">
-      <div class="flex items-center justify-between mb-3 shrink-0">
-        <div>
-          <h2 class="text-base font-bold text-slate-800">固定費の自動入力ルール</h2>
-          <p class="text-[11px] text-slate-500">指定日になると自動で明細に入力されます</p>
-        </div>
-        <button data-close="modal-fixed" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
-      </div>
-
-      <div class="flex gap-2 mb-3 shrink-0">
-        <button id="btn-fixed-add" class="flex-1 py-2.5 rounded-xl bg-[#00a6f4] hover:bg-[#0088cc] text-white text-sm font-bold shadow-sm active:scale-[0.99] transition">
-          ＋ 新しい固定費を追加
-        </button>
-        <button id="btn-fixed-run-now" class="px-3 py-2.5 rounded-xl bg-sky-50 border border-[#00a6f4] text-[#00a6f4] text-xs font-bold hover:bg-sky-100 active:scale-[0.99] transition whitespace-nowrap">
-          今すぐ反映
-        </button>
-      </div>
-
-      <div id="fixed-rules-list" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5 min-h-[160px]"></div>
-    </div>
-  </div>
-
-  <!-- ==================== モーダル：固定費ルール追加・編集 ==================== -->
-  <div id="modal-fixed-edit" class="hidden fixed inset-0 z-[60] bg-black/50 flex items-end justify-center animate-fade-in">
-    <div class="w-full max-w-[430px] bg-white rounded-t-2xl p-4 pb-6 shadow-2xl max-h-[92dvh] overflow-y-auto animate-slide-up">
-      <div class="flex items-center justify-between mb-3">
-        <h2 id="modal-fixed-edit-title" class="text-base font-bold text-slate-800">固定費ルールを編集</h2>
-        <button data-close="modal-fixed-edit" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
-      </div>
-      <form id="form-fixed" class="space-y-3">
-        <input type="hidden" id="fixed-id" />
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-sky-50 border border-sky-200">
-          <span class="text-sm font-bold text-slate-700">自動入力を有効にする</span>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" id="fixed-enabled" class="sr-only peer" checked />
-            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#00a6f4]"></div>
-          </label>
-        </div>
-
-        <!-- 1. 対象ページの選択（4ページ目は合算用のため除外） -->
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 mb-1">1. 対象ページ</label>
-          <select id="fixed-page-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#00a6f4]">
-            <option value="1">1ページ目</option>
-            <option value="2">2ページ目</option>
-            <option value="3" selected>3ページ目</option>
-            <option value="5">5ページ目（フリー枠）</option>
-          </select>
-        </div>
-
-        <!-- 2. 「既存項目から選ぶ」／「新規項目を追加」セグメント切替 -->
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 mb-1">2. 紐づける項目</label>
-          <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 mb-2">
-            <button type="button" id="fixed-mode-existing" class="py-1.5 rounded-lg text-xs font-bold bg-white text-[#00a6f4] shadow-sm transition">
-              既存項目から選ぶ
-            </button>
-            <button type="button" id="fixed-mode-new" class="py-1.5 rounded-lg text-xs font-bold text-slate-500 transition">
-              新規項目を追加
-            </button>
-          </div>
-          <input type="hidden" id="fixed-cat-mode" value="existing" />
-
-          <div id="fixed-existing-area">
-            <select id="fixed-cat-id" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#00a6f4]"></select>
-            <p id="fixed-no-cat-hint" class="hidden mt-1.5 text-[11px] text-amber-600 font-medium">
-              ※ このページには項目がありません。「新規項目を追加」タブから作成してください。
-            </p>
-          </div>
-
-          <div id="fixed-new-area" class="hidden grid grid-cols-4 gap-2">
-            <div class="col-span-1">
-              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">絵文字</label>
-              <input type="text" id="fixed-new-cat-icon" placeholder="📌" class="w-full px-2 py-2 rounded-xl border border-slate-300 text-center text-base focus:outline-none focus:border-[#00a6f4]" />
-            </div>
-            <div class="col-span-3">
-              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">新しい項目名</label>
-              <input type="text" id="fixed-new-cat-name" placeholder="例: ステラ支払い" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00a6f4]" />
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 mb-1">タイトル / メモ</label>
-          <input type="text" id="fixed-title" required placeholder="例: ステラ支払い" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00a6f4]" />
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">金額（円）</label>
-            <input type="number" id="fixed-amount" required min="0" placeholder="27340" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:border-[#00a6f4]" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">毎月の指定日</label>
-            <input type="number" id="fixed-day" required min="1" max="31" placeholder="28" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums focus:outline-none focus:border-[#00a6f4]" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 mb-1">決済方法</label>
-          <select id="fixed-payment" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#00a6f4]">
-            <option value="card">💳 クレジットカード</option>
-            <option value="cash">💴 現金</option>
-            <option value="emoney">📱 電子マネー</option>
-            <option value="point">🅿️ ポイント</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">開始年月</label>
-            <input type="month" id="fixed-start" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#00a6f4]" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">終了年月（空欄=無期限）</label>
-            <input type="month" id="fixed-end" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#00a6f4]" />
-          </div>
-        </div>
-        <p class="text-[11px] text-slate-400">
-          ※ 28日・30日・31日を指定した場合、2月など短い月では自動的に末日に補正されます。
-        </p>
-
-        <div class="flex gap-2 pt-2">
-          <button type="button" id="btn-delete-fixed" class="hidden px-4 py-3 rounded-xl bg-red-50 text-red-600 text-sm font-bold border border-red-200 active:scale-95 transition">
-            削除
-          </button>
-          <button type="submit" class="flex-1 py-3 rounded-xl bg-[#00a6f4] hover:bg-[#0088cc] text-white text-sm font-bold shadow active:scale-[0.99] transition">
-            ルールを保存
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== モーダル：電卓付きテンキー金額入力 ==================== -->
-  <div id="modal-calc" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 animate-fade-in">
-    <div class="w-full max-w-[356px] bg-[#e1f5fe] rounded-[34px] p-4 shadow-2xl animate-pop-in">
-      <div class="bg-white border-[7px] border-[#00a6f4] rounded-[26px] p-3 mb-3.5 shadow-inner">
-        <div class="flex items-center gap-2 mb-2.5">
-          <label class="relative bg-[#f2f4f7] hover:bg-slate-200/80 transition rounded-lg px-2.5 py-1.5 text-[14px] font-semibold text-slate-800 cursor-pointer shrink-0">
-            <span id="calc-date-label">12/14(月)</span>
-            <input type="date" id="calc-date-input" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer" />
-          </label>
-          <select id="calc-cat-select" class="flex-1 min-w-0 bg-[#f2f4f7] hover:bg-slate-200/80 transition rounded-lg px-2.5 py-1.5 text-[14px] font-semibold text-slate-800 truncate focus:outline-none"></select>
-        </div>
-        <div class="flex items-center gap-2 mb-3">
-          <input type="text" id="calc-memo-input" placeholder="内容を記入" class="flex-1 min-w-0 bg-[#f2f4f7] rounded-lg px-3 py-1.5 text-[14px] text-center text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00a6f4]/40" />
-          <button type="button" id="calc-btn-delete-tx" title="この明細を削除" class="hidden w-8 h-8 rounded-full bg-red-50 text-red-500 flex items-center justify-center shrink-0 active:scale-95">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </button>
-        </div>
-        <div class="flex items-end justify-between gap-2 pt-1">
-          <button type="button" id="calc-pay-toggle" class="bg-[#f2f4f7] hover:bg-slate-200/80 active:scale-95 transition rounded-xl px-2.5 py-2 flex flex-col items-center justify-center min-w-[66px]">
-            <span id="calc-pay-icon" class="text-xl leading-none mb-1">💳</span>
-            <span id="calc-pay-label" class="text-[11px] font-bold text-slate-700 leading-none">クレカ</span>
-          </button>
-          <div class="flex-1 text-right overflow-hidden">
-            <div id="calc-expression" class="text-[12px] text-slate-400 font-medium h-4 leading-none truncate tabular-nums"></div>
-            <div id="calc-display" class="text-[40px] font-extrabold text-slate-900 leading-tight tabular-nums truncate">0</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-4 gap-[2px] bg-[#e1f5fe] rounded-2xl overflow-hidden shadow-sm">
-        <button type="button" class="calc-btn h-[50px] text-[19px]" data-key="AC">AC</button>
-        <button type="button" class="calc-btn h-[50px] text-[19px]" data-key="C">C</button>
-        <div class="flex flex-col gap-[2px] h-[50px]">
-          <button type="button" class="calc-btn flex-1 text-[11px] leading-none" data-key="TAX10">税込 +10%</button>
-          <button type="button" class="calc-btn flex-1 text-[11px] leading-none" data-key="TAX8">税込 +8%</button>
-        </div>
-        <button type="button" class="calc-btn h-[50px] text-[24px]" data-key="÷">÷</button>
-
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="7">7</button>
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="8">8</button>
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="9">9</button>
-        <button type="button" class="calc-btn h-[50px] text-[24px]" data-key="×">×</button>
-
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="4">4</button>
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="5">5</button>
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="6">6</button>
-        <button type="button" class="calc-btn h-[50px] text-[26px]" data-key="-">−</button>
-
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="1">1</button>
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="2">2</button>
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="3">3</button>
-        <button type="button" class="calc-btn h-[50px] text-[26px]" data-key="+">＋</button>
-
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="0">0</button>
-        <button type="button" class="calc-btn h-[50px] text-[20px]" data-key="00">00</button>
-        <button type="button" class="calc-btn h-[50px] text-[22px]" data-key="BS">←</button>
-        <button type="button" class="calc-btn h-[50px] text-[26px]" data-key="=">=</button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 mt-4">
-        <button type="button" id="calc-cancel" class="py-3 rounded-full bg-[#00a6f4] hover:bg-[#0088cc] active:scale-95 transition text-white text-[15px] font-bold shadow-sm">
-          キャンセル
-        </button>
-        <button type="button" id="calc-submit" class="py-3 rounded-full bg-[#00a6f4] hover:bg-[#0088cc] active:scale-95 transition text-white text-[15px] font-bold shadow-sm">
-          記入する
-        </button>
       </div>
     </div>
-  </div>
-
-  <!-- ==================== モーダル：費目の追加・編集 ==================== -->
-  <div id="modal-cat" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end justify-center animate-fade-in">
-    <div class="w-full max-w-[430px] bg-white rounded-t-2xl p-4 pb-6 shadow-2xl animate-slide-up">
-      <div class="flex items-center justify-between mb-3">
-        <h2 id="modal-cat-title" class="text-base font-bold text-slate-800">費目の編集</h2>
-        <button data-close="modal-cat" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
+    <div class="np-grid">
+      <button class="np-key" data-k="AC">AC</button>
+      <button class="np-key" data-k="C">C</button>
+      <div class="np-tax-col">
+        <button class="np-tax-btn" data-k="TAX10">税込 +10%</button>
+        <button class="np-tax-btn" data-k="TAX8">税込 +8%</button>
       </div>
-      <form id="form-cat" class="space-y-3">
-        <input type="hidden" id="cat-id" />
-        <div class="grid grid-cols-4 gap-2.5">
-          <div class="col-span-1">
-            <label class="block text-xs font-semibold text-slate-500 mb-1">絵文字</label>
-            <input type="text" id="cat-icon" placeholder="🛒" class="w-full px-2 py-2.5 rounded-xl border border-slate-300 text-center text-lg focus:outline-none focus:border-[#00a6f4]" />
-          </div>
-          <div class="col-span-3">
-            <label class="block text-xs font-semibold text-slate-500 mb-1">項目名（自由に変更可）</label>
-            <input type="text" id="cat-name" required placeholder="例: エスポット" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-[#00a6f4]" />
-          </div>
+      <button class="np-key" data-k="/">÷</button>
+      <button class="np-key" data-k="7">7</button>
+      <button class="np-key" data-k="8">8</button>
+      <button class="np-key" data-k="9">9</button>
+      <button class="np-key" data-k="*">×</button>
+      <button class="np-key" data-k="4">4</button>
+      <button class="np-key" data-k="5">5</button>
+      <button class="np-key" data-k="6">6</button>
+      <button class="np-key" data-k="-">−</button>
+      <button class="np-key" data-k="1">1</button>
+      <button class="np-key" data-k="2">2</button>
+      <button class="np-key" data-k="3">3</button>
+      <button class="np-key" data-k="+">＋</button>
+      <button class="np-key" data-k="0">0</button>
+      <button class="np-key" data-k="00">00</button>
+      <button class="np-key" data-k="BS">←</button>
+      <button class="np-key" data-k="=">＝</button>
+    </div>
+    <div class="np-actions">
+      <button class="btn btn-secondary" id="npCancel" style="background:var(--blue); color:#fff;">キャンセル</button>
+      <button class="btn btn-primary" id="npSubmit">記入する</button>
+    </div>
+    <button class="btn btn-danger" id="npDelete" style="width:100%; margin-top:8px; display:none;">この明細を削除</button>
+  </div>
+</div>
+
+<!-- Category Edit Modal -->
+<div class="overlay center" id="catOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="catModalTitle">費目を編集</h3>
+      <button class="close-btn" data-close="catOverlay">✕</button>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>絵文字（任意）</label>
+        <input type="text" id="catIconInput" placeholder="例: 🛒" />
+      </div>
+      <div class="field">
+        <label>表示ページ</label>
+        <select id="catPageInput">
+          <option value="1">1ページ目</option>
+          <option value="2">2ページ目</option>
+          <option value="3">3ページ目</option>
+          <option value="5">5ページ目（フリー枠）</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>項目名（いつでも自由に変更可能）</label>
+      <input type="text" id="catNameInput" placeholder="例: エスポット" />
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" data-close="catOverlay">キャンセル</button>
+      <button class="btn btn-primary" id="btnSaveCat">保存</button>
+    </div>
+    <button class="btn btn-danger" id="btnDeleteCat" style="width:100%; margin-top:8px; display:none;">この費目を削除</button>
+  </div>
+</div>
+
+<!-- Fixed Rules List Modal -->
+<div class="overlay center" id="fixedOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>🔁 固定費ルール（自動入力）</h3>
+      <button class="close-btn" data-close="fixedOverlay">✕</button>
+    </div>
+    <div class="hint-box" style="margin-bottom:10px;">
+      指定した日・期間内（開始月〜終了月）にアプリを開くと自動で明細が入ります。ON/OFFもいつでも切り替えできます。
+    </div>
+    <div id="fixedRuleList"></div>
+    <div class="btn-row">
+      <button class="btn btn-outline" id="btnApplyFixedNow">今すぐ反映テスト</button>
+      <button class="btn btn-primary" id="btnAddFixedRule">＋ 新しい固定費を追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fixed Rule Edit Modal -->
+<div class="overlay center" id="fixedEditOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="fixedEditTitle">新しい固定費ルールを追加</h3>
+      <button class="close-btn" data-close="fixedEditOverlay">✕</button>
+    </div>
+    <div class="field" style="display:flex; align-items:center; justify-content:space-between; background:#F8FCFF; padding:8px 12px; border-radius:10px; border:1px solid var(--border);">
+      <span style="font-size:13px; font-weight:700;">自動入力を有効にする</span>
+      <label class="switch"><input type="checkbox" id="frEnabled" checked><span class="slider"></span></label>
+    </div>
+
+    <div class="field">
+      <label>1. 対象ページ</label>
+      <select id="frPage">
+        <option value="1">1ページ目</option>
+        <option value="2">2ページ目</option>
+        <option value="3">3ページ目</option>
+        <option value="5">5ページ目（フリー枠）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>2. 紐づける項目</label>
+      <div class="seg">
+        <button type="button" id="frModeExisting" class="active">既存項目から選ぶ</button>
+        <button type="button" id="frModeNew">新規項目を追加</button>
+      </div>
+      <div id="frExistingWrap">
+        <select id="frCatSelect"></select>
+        <div id="frNoCatHint" style="display:none; font-size:11px; color:#E11D48; margin-top:4px;">
+          このページにはまだ項目がありません。「新規項目を追加」を選んで作成してください。
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">表示ページ</label>
-            <select id="cat-page" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#00a6f4]">
-              <option value="1">1ページ目</option>
-              <option value="2">2ページ目</option>
-              <option value="3">3ページ目</option>
-              <option value="4">4ページ目（追加費目）</option>
-              <option value="5">5ページ目（フリー）</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">基本区分</label>
-            <select id="cat-kind" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-[#00a6f4]">
-              <option value="expense">支出</option>
-              <option value="income">収入</option>
-            </select>
-          </div>
+      </div>
+      <div id="frNewWrap" style="display:none;">
+        <div class="grid-2">
+          <input type="text" id="frNewCatIcon" placeholder="絵文字（任意）" />
+          <input type="text" id="frNewCatName" placeholder="新しい項目名" />
         </div>
-        <div class="flex gap-2 pt-2">
-          <button type="button" id="btn-delete-cat" class="hidden px-4 py-3 rounded-xl bg-red-50 text-red-600 text-sm font-bold border border-red-200 active:scale-95 transition">削除</button>
-          <button type="submit" class="flex-1 py-3 rounded-xl bg-[#00a6f4] hover:bg-[#0088cc] text-white text-sm font-bold shadow active:scale-[0.99] transition">保存する</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ==================== モーダル：設定・CSV・初期化 ==================== -->
-  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end justify-center animate-fade-in">
-    <div class="w-full max-w-[430px] bg-white rounded-t-2xl p-4 pb-6 shadow-2xl max-h-[85dvh] overflow-y-auto animate-slide-up">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base font-bold text-slate-800">設定・データ管理</h2>
-        <button data-close="modal-settings" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
-      </div>
-      <div class="space-y-4">
-        <section class="p-3 rounded-xl border border-sky-200 bg-sky-50/50 space-y-2.5">
-          <h3 class="text-sm font-bold text-[#00a6f4]">CSVインポート（らくな家計簿形式）</h3>
-          <p class="text-[11px] text-slate-600 leading-relaxed">
-            形式：<code>日付,費目,内容,収入,支出,決済方法</code><br />
-            UTF-8 / Shift-JIS自動判定。未知の費目は自動で2ページ目に追加されます。
-          </p>
-          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-            <input type="checkbox" id="chk-import-2023" checked class="w-4 h-4 rounded accent-[#00a6f4]" />
-            <span>2023年以降のみ取り込む（推奨）</span>
-          </label>
-          <label class="block">
-            <input type="file" id="csv-file-input" accept=".csv,text/csv" class="hidden" />
-            <span class="w-full py-2.5 rounded-xl bg-[#00a6f4] text-white text-sm font-bold flex items-center justify-center cursor-pointer active:scale-[0.99] transition">
-              CSVファイルを選択して取り込む
-            </span>
-          </label>
-          <div id="csv-import-status" class="text-xs text-slate-600 hidden"></div>
-        </section>
-
-        <section class="p-3 rounded-xl border border-slate-200 space-y-2">
-          <h3 class="text-sm font-bold text-slate-700">CSVエクスポート</h3>
-          <button id="btn-export-csv" class="w-full py-2.5 rounded-xl border border-[#00a6f4] text-[#00a6f4] text-sm font-bold hover:bg-sky-50 active:scale-[0.99] transition">
-            現在のデータをCSVダウンロード
-          </button>
-        </section>
-
-        <section class="p-3 rounded-xl border border-red-200 bg-red-50/40 space-y-2">
-          <h3 class="text-sm font-bold text-red-600">データ初期化</h3>
-          <button id="btn-reset-data" class="w-full py-2.5 rounded-xl bg-white border border-red-300 text-red-600 text-sm font-bold hover:bg-red-50 active:scale-[0.99] transition">
-            サンプルデータに戻す
-          </button>
-        </section>
       </div>
     </div>
-  </div>
 
-  <!-- ==================== モーダル：メモ ==================== -->
-  <div id="modal-memo" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end justify-center animate-fade-in">
-    <div class="w-full max-w-[430px] bg-white rounded-t-2xl p-4 pb-6 shadow-2xl animate-slide-up">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-base font-bold text-slate-800">家計簿メモ</h2>
-        <button data-close="modal-memo" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
-      </div>
-      <textarea id="app-memo-text" rows="5" placeholder="今月の予算や買い物のメモなど..." class="w-full p-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00a6f4]"></textarea>
-      <button id="btn-save-memo" class="mt-3 w-full py-2.5 rounded-xl bg-[#00a6f4] text-white text-sm font-bold">メモを保存</button>
+    <div class="field">
+      <label>タイトル／メモ</label>
+      <input type="text" id="frTitle" placeholder="例: ステラ支払い" />
     </div>
-  </div>
-
-  <!-- トースト通知 -->
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[75] bg-slate-800/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
-
-  <!-- 確認ダイアログ -->
-  <div id="modal-confirm" class="hidden fixed inset-0 z-[80] bg-black/40 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl p-5 max-w-[320px] w-full shadow-xl space-y-4">
-      <p id="confirm-message" class="text-sm text-slate-700 font-medium leading-relaxed"></p>
-      <div class="flex gap-2 justify-end">
-        <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">キャンセル</button>
-        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-bold">実行する</button>
+    <div class="grid-2">
+      <div class="field">
+        <label>金額（円）</label>
+        <input type="number" id="frAmount" placeholder="27340" min="0" />
+      </div>
+      <div class="field">
+        <label>毎月の指定日</label>
+        <input type="number" id="frDay" min="1" max="31" value="28" />
       </div>
     </div>
+    <div class="field">
+      <label>決済方法</label>
+      <select id="frPm">
+        <option value="クレジットカード">💳 クレジットカード</option>
+        <option value="現金">💴 現金</option>
+        <option value="電子マネー">📱 電子マネー</option>
+        <option value="ポイント">🅿️ ポイント</option>
+      </select>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>開始年月</label>
+        <input type="month" id="frStartMonth" />
+      </div>
+      <div class="field">
+        <label>終了年月（空欄=無期限）</label>
+        <input type="month" id="frEndMonth" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" data-close="fixedEditOverlay">キャンセル</button>
+      <button class="btn btn-primary" id="btnSaveFixedRule">保存する</button>
+    </div>
+    <button class="btn btn-danger" id="btnDeleteFixedRule" style="width:100%; margin-top:8px; display:none;">このルールを削除</button>
   </div>
-
-  <script>
-    (function () {
-      'use strict';
-
-      // =========================================================================
-      // 定数
-      // =========================================================================
-      const STORAGE_KEY = 'raku_kakeibo_v4_stable';
-      const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-      const PAYMENT_ORDER = ['card', 'cash', 'emoney', 'point'];
-      const PAYMENT_META = {
-        card:   { label: 'クレカ',     icon: '💳' },
-        cash:   { label: '現金',       icon: '💴' },
-        emoney: { label: '電子マネー', icon: '📱' },
-        point:  { label: 'ポイント',   icon: '🅿️' }
-      };
-
-      // =========================================================================
-      // 初期サンプルデータ（2026年12月 2ページ目合計 = 71,341円）
-      // =========================================================================
-      function createInitialState() {
-        const categories = [
-          // 1ページ目
-          { id: 'cat_p1_salary', name: '給料', icon: '💰', page: 1, kind: 'income' },
-          { id: 'cat_p1_bonus',  name: '臨時収入', icon: '✨', page: 1, kind: 'income' },
-          { id: 'cat_p1_living', name: '生活費', icon: '🏠', page: 1, kind: 'expense' },
-          { id: 'cat_p1_other',  name: 'その他', icon: '📦', page: 1, kind: 'expense' },
-
-          // 2ページ目（初期表示）
-          { id: 'cat_bigday',   name: 'エブリィビッグデー', icon: '', page: 2, kind: 'expense' },
-          { id: 'cat_welcia',   name: 'Welcia', icon: '', page: 2, kind: 'expense' },
-          { id: 'cat_yokado',   name: 'ヨーカドー', icon: '', page: 2, kind: 'expense' },
-          { id: 'cat_maxvalu',  name: 'マックスバリュ', icon: '', page: 2, kind: 'expense' },
-          { id: 'cat_espot',    name: 'エスポット', icon: '', page: 2, kind: 'expense' },
-          { id: 'cat_seiyu',    name: 'SEIYUその他', icon: '', page: 2, kind: 'expense' },
-          { id: 'cat_100yen',   name: '100均', icon: '', page: 2, kind: 'expense' },
-          { id: 'cat_gaisyoku', name: '外食(ﾟДﾟ)ｳﾏｰ', icon: '💸', page: 2, kind: 'expense' },
-          { id: 'cat_kinder',   name: '幼稚園月謝', icon: '', page: 2, kind: 'expense' },
-          { id: 'cat_clothes',  name: '服飾費', icon: '👚', page: 2, kind: 'expense' },
-
-          // 3ページ目（固定費）
-          { id: 'cat_f35_5',    name: 'フラット35毎月5日', icon: '', page: 3, kind: 'expense' },
-          { id: 'cat_f35_mix',  name: 'フラット35MIX', icon: '', page: 3, kind: 'expense' },
-          { id: 'cat_fire',     name: '火災共済 毎月28日', icon: '', page: 3, kind: 'expense' },
-          { id: 'cat_water',    name: '水道費', icon: '💧', page: 3, kind: 'expense' },
-          { id: 'cat_elec',     name: '電気代', icon: '💡', page: 3, kind: 'expense' },
-          { id: 'cat_gas',      name: 'ガス', icon: '', page: 3, kind: 'expense' },
-          { id: 'cat_otegaru',  name: 'おてがる光', icon: '', page: 3, kind: 'expense' },
-          { id: 'cat_mobile',   name: '携帯', icon: '', page: 3, kind: 'expense' },
-          { id: 'cat_car',      name: '車', icon: '🚗', page: 3, kind: 'expense' },
-          { id: 'cat_diy',      name: 'DIY', icon: '', page: 3, kind: 'expense' },
-          { id: 'cat_kerosene', name: '灯油', icon: '', page: 3, kind: 'expense' },
-
-          // 4ページ目（追加の横断費目）
-          { id: 'cat_p4_util',   name: '光熱費', icon: '💡', page: 4, kind: 'expense' },
-          { id: 'cat_p4_comm',   name: '通信費', icon: '📱', page: 4, kind: 'expense' },
-          { id: 'cat_p4_social', name: '交際費', icon: '🍻', page: 4, kind: 'expense' },
-          { id: 'cat_p4_hobby',  name: '娯楽費', icon: '🎤', page: 4, kind: 'expense' },
-          { id: 'cat_p4_beauty', name: '美容費', icon: '💄', page: 4, kind: 'expense' },
-          { id: 'cat_p4_med',    name: '医療費', icon: '💊', page: 4, kind: 'expense' }
-        ];
-
-        const transactions = [
-          // 2026年12月 2ページ目 合計: 1190+12307+2428+20651+21678+2198+10889 = 71,341円
-          { id: 'tx_bg_1', catId: 'cat_bigday',   date: '2026-12-14', type: 'expense', amount: 1190,  payment: 'card', memo: '' },
-          { id: 'tx_wl_1', catId: 'cat_welcia',   date: '2026-12-20', type: 'expense', amount: 12307, payment: 'card', memo: '日用品・薬' },
-          { id: 'tx_yk_1', catId: 'cat_yokado',   date: '2026-12-12', type: 'expense', amount: 2428,  payment: 'card', memo: '' },
-          { id: 'tx_es_1', catId: 'cat_espot',    date: '2026-12-29', type: 'expense', amount: 4742,  payment: 'card', memo: '' },
-          { id: 'tx_es_2', catId: 'cat_espot',    date: '2026-12-25', type: 'expense', amount: 2211,  payment: 'card', memo: '' },
-          { id: 'tx_es_3', catId: 'cat_espot',    date: '2026-12-23', type: 'expense', amount: 2385,  payment: 'card', memo: '' },
-          { id: 'tx_es_4', catId: 'cat_espot',    date: '2026-12-22', type: 'expense', amount: 3727,  payment: 'card', memo: '' },
-          { id: 'tx_es_5', catId: 'cat_espot',    date: '2026-12-18', type: 'expense', amount: 5931,  payment: 'card', memo: '' },
-          { id: 'tx_es_6', catId: 'cat_espot',    date: '2026-12-05', type: 'expense', amount: 1655,  payment: 'card', memo: '' },
-          { id: 'tx_sy_1', catId: 'cat_seiyu',    date: '2026-12-26', type: 'expense', amount: 21678, payment: 'card', memo: '食材まとめ' },
-          { id: 'tx_10_1', catId: 'cat_100yen',   date: '2026-12-15', type: 'expense', amount: 2198,  payment: 'card', memo: '' },
-          { id: 'tx_ga_1', catId: 'cat_gaisyoku', date: '2026-12-27', type: 'expense', amount: 10889, payment: 'card', memo: '' }
-        ];
-
-        const fixedRules = [
-          {
-            id: 'fix_f35_01',
-            catId: 'cat_f35_5',
-            title: 'フラット35',
-            amount: 46774,
-            dayOfMonth: 5,
-            payment: 'card',
-            enabled: true,
-            startMonth: '2026-12',
-            endMonth: '',
-            generatedKeys: [],
-            skippedKeys: []
-          },
-          {
-            id: 'fix_fire_01',
-            catId: 'cat_fire',
-            title: '火災共済',
-            amount: 1400,
-            dayOfMonth: 28,
-            payment: 'card',
-            enabled: true,
-            startMonth: '2026-12',
-            endMonth: '',
-            generatedKeys: [],
-            skippedKeys: []
-          },
-          {
-            id: 'fix_stella_01',
-            catId: 'cat_car',
-            title: 'ステラ支払い',
-            amount: 27340,
-            dayOfMonth: 28,
-            payment: 'card',
-            enabled: true,
-            startMonth: '2027-03',
-            endMonth: '2029-08',
-            generatedKeys: [],
-            skippedKeys: []
-          }
-        ];
-
-        return { categories, transactions, fixedRules, memo: '' };
-      }
-
-      // =========================================================================
-      // 状態管理（破損データ時の自動フォールバック付き）
-      // =========================================================================
-      let state = loadState();
-      let currentYear = 2026;
-      let currentPage = 2;
-      let selectedCatId = 'cat_espot';
-      let selectedDetailCatId = null;
-      let selectedDetailMonth = 12;
-      let selectedTxId = null;
-      let confirmCallback = null;
-
-      let calc = {
-        editTxId: null,
-        catId: null,
-        date: '2026-12-14',
-        payment: 'card',
-        memo: '',
-        currentInput: '0',
-        accumulator: null,
-        operator: null,
-        waitingForOperand: false,
-        expression: ''
-      };
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.categories) && Array.isArray(parsed.transactions)) {
-              if (!Array.isArray(parsed.fixedRules)) parsed.fixedRules = [];
-              if (typeof parsed.memo !== 'string') parsed.memo = '';
-              return parsed;
-            }
-          }
-        } catch (e) {
-          console.warn('localStorage読み込みエラーのため初期データに戻します:', e);
-        }
-        return createInitialState();
-      }
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          showToast('保存に失敗しました');
-        }
-      }
-
-      // =========================================================================
-      // 固定費 自動生成ロジック（末日補正・二重登録防止・スキップ対応）
-      // =========================================================================
-      function clampDay(year, monthIndex0, dayOfMonth) {
-        const lastDay = new Date(year, monthIndex0 + 1, 0).getDate();
-        return Math.min(Math.max(1, Number(dayOfMonth) || 1), lastDay);
-      }
-
-      function applyFixedRules(today) {
-        const refDate = today || new Date();
-        const todayKey = `${refDate.getFullYear()}-${String(refDate.getMonth() + 1).padStart(2, '0')}-${String(refDate.getDate()).padStart(2, '0')}`;
-        let addedCount = 0;
-
-        for (const rule of state.fixedRules) {
-          if (!rule.enabled) continue;
-          if (!rule.startMonth || !/^\d{4}-\d{2}$/.test(rule.startMonth)) continue;
-          if (!Array.isArray(rule.generatedKeys)) rule.generatedKeys = [];
-          if (!Array.isArray(rule.skippedKeys)) rule.skippedKeys = [];
-
-          const [startY, startM] = rule.startMonth.split('-').map(Number);
-          const endKey = (rule.endMonth && /^\d{4}-\d{2}$/.test(rule.endMonth)) ? rule.endMonth : '9999-12';
-
-          let y = startY;
-          let m = startM;
-          let guard = 0;
-
-          while (guard < 240) {
-            guard += 1;
-            const monthKey = `${y}-${String(m).padStart(2, '0')}`;
-            if (monthKey > endKey) break;
-
-            const day = clampDay(y, m - 1, rule.dayOfMonth);
-            const dateStr = `${monthKey}-${String(day).padStart(2, '0')}`;
-            if (dateStr > todayKey) break;
-
-            const alreadyDone = rule.generatedKeys.includes(monthKey) || rule.skippedKeys.includes(monthKey);
-            if (!alreadyDone) {
-              const cat = state.categories.find(c => c.id === rule.catId);
-              state.transactions.push({
-                id: `tx_fix_${rule.id}_${monthKey}`,
-                catId: rule.catId,
-                date: dateStr,
-                type: cat ? cat.kind : 'expense',
-                amount: Number(rule.amount || 0),
-                payment: rule.payment || 'card',
-                memo: `${rule.title}（固定費）`,
-                sourceRuleId: rule.id,
-                sourceMonthKey: monthKey
-              });
-              rule.generatedKeys.push(monthKey);
-              addedCount += 1;
-            }
-
-            m += 1;
-            if (m > 12) {
-              m = 1;
-              y += 1;
-            }
-          }
-        }
-
-        if (addedCount > 0) saveState();
-        return addedCount;
-      }
-
-      function calcRemainingCount(rule, now) {
-        if (!rule.endMonth || !/^\d{4}-\d{2}$/.test(rule.endMonth)) return null;
-        if (!rule.startMonth || !/^\d{4}-\d{2}$/.test(rule.startMonth)) return null;
-        const ref = now || new Date();
-        const curTotal = ref.getFullYear() * 12 + (ref.getMonth() + 1);
-        const [startY, startM] = rule.startMonth.split('-').map(Number);
-        const [endY, endM] = rule.endMonth.split('-').map(Number);
-        const startTotal = startY * 12 + startM;
-        const endTotal = endY * 12 + endM;
-
-        if (curTotal > endTotal) return 0;
-        if (curTotal < startTotal) return (endTotal - startTotal + 1);
-        return (endTotal - curTotal + 1);
-      }
-
-      // =========================================================================
-      // ユーティリティ
-      // =========================================================================
-      function formatNum(n) {
-        const num = Number(n);
-        return isNaN(num) ? '0' : num.toLocaleString('ja-JP');
-      }
-
-      function getDaysInMonth(year, month) {
-        return new Date(year, month, 0).getDate();
-      }
-
-      function formatDateShort(dateStr) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dt = new Date(y, m - 1, d);
-        return `${m}/${d}(${WEEKDAYS[dt.getDay()]})`;
-      }
-
-      function formatDateJP(dateStr) {
-        const [y, m, d] = dateStr.split('-').map(Number);
-        const dt = new Date(y, m - 1, d);
-        const wd = WEEKDAYS[dt.getDay()];
-        const wdClass = dt.getDay() === 0 ? 'text-red-500' : (dt.getDay() === 6 ? 'text-sky-500' : 'text-slate-500');
-        return { text: `${m}月${d}日`, wd: `(${wd})`, wdClass };
-      }
-
-      function getCatDisplayName(cat) {
-        return `${cat.icon ? cat.icon + ' ' : ''}${cat.name}`;
-      }
-
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function generateId(prefix) {
-        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-      }
-
-      function showToast(msg) {
-        const el = document.getElementById('toast');
-        el.textContent = msg;
-        el.classList.remove('hidden');
-        clearTimeout(el._timer);
-        el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
-      }
-
-      function openConfirm(msg, onOk) {
-        document.getElementById('confirm-message').textContent = msg;
-        document.getElementById('modal-confirm').classList.remove('hidden');
-        confirmCallback = onOk;
-      }
-
-      function sumTx(opts) {
-        const catId = opts.catId || null;
-        const page = opts.page !== undefined ? opts.page : null;
-        const year = opts.year !== undefined ? opts.year : currentYear;
-        const month = opts.month !== undefined ? opts.month : null;
-        const type = opts.type || null;
-
-        let total = 0;
-        const catMap = new Map(state.categories.map(c => [c.id, c]));
-        for (const tx of state.transactions) {
-          if (catId && tx.catId !== catId) continue;
-          if (type && tx.type !== type) continue;
-          if (page !== null) {
-            const cat = catMap.get(tx.catId);
-            if (!cat || cat.page !== page) continue;
-          }
-          const parts = tx.date.split('-').map(Number);
-          if (year !== null && parts[0] !== year) continue;
-          if (month !== null && parts[1] !== month) continue;
-          total += Number(tx.amount || 0);
-        }
-        return total;
-      }
-
-      // =========================================================================
-      // 描画：下部ナビ & メインテーブル
-      // =========================================================================
-      function renderNav() {
-        document.querySelectorAll('.nav-tab').forEach(btn => {
-          const p = Number(btn.dataset.page);
-          btn.classList.toggle('text-[#00a6f4]', p === currentPage);
-          btn.classList.toggle('font-bold', p === currentPage);
-          btn.classList.toggle('text-slate-400', p !== currentPage);
-          btn.classList.toggle('font-medium', p !== currentPage);
-        });
-      }
-
-      function renderMain(scrollToMonth) {
-        renderNav();
-        const thead = document.getElementById('matrix-thead');
-        const tbody = document.getElementById('matrix-tbody');
-        const tfoot = document.getElementById('matrix-tfoot');
-
-        const now = new Date();
-        const thisMonth = now.getMonth() + 1;
-
-        let thHtml = '<tr class="bg-gradient-to-r from-[#00a6f4] to-[#29b6f6] text-white">';
-        thHtml += `
-          <th class="sticky-col bg-[#00a6f4] min-w-[144px] max-w-[144px] px-1.5 py-2 border-r border-white/30">
-            <div class="flex items-center justify-between">
-              <button type="button" data-action="prev-year" class="w-6 h-7 rounded hover:bg-white/20 text-lg leading-none">‹</button>
-              <div class="leading-tight text-center">
-                <div class="text-[15px] font-bold">${currentYear}</div>
-                <div class="text-[10px] opacity-90 font-normal">年度</div>
-              </div>
-              <button type="button" data-action="next-year" class="w-6 h-7 rounded hover:bg-white/20 text-lg leading-none">›</button>
-            </div>
-          </th>
-        `;
-        for (let m = 1; m <= 12; m++) {
-          const d = getDaysInMonth(currentYear, m);
-          const isCurrentM = (currentYear === now.getFullYear() && m === thisMonth);
-          thHtml += `
-            <th data-col-month="${m}" class="min-w-[104px] px-2 py-2 border-r border-white/25 text-center font-bold ${isCurrentM ? 'bg-white/15' : ''}">
-              <div class="text-[14px] leading-tight">${m}月</div>
-              <div class="text-[10px] opacity-90 font-normal">${m}/1-${m}/${d}</div>
-            </th>
-          `;
-        }
-        thHtml += `
-          <th class="min-w-[96px] px-2 py-2 text-center font-bold bg-[#008fd6]">
-            <div class="text-[14px]">合計</div>
-            <div class="text-[10px] opacity-90 font-normal">年間</div>
-          </th>
-        </tr>`;
-        thead.innerHTML = thHtml;
-
-        let bodyHtml = '';
-
-        // 4ページ目：1〜3ページの自動合算行
-        if (currentPage === 4) {
-          for (const p of [1, 2, 3]) {
-            let rowSum = 0;
-            bodyHtml += '<tr class="border-b border-[#b3e5fc] bg-sky-50/40">';
-            bodyHtml += `
-              <td class="sticky-col bg-[#f4fbff] px-2.5 py-2.5 border-r border-[#b3e5fc] font-bold text-[13px] text-[#00a6f4] cursor-pointer" data-goto-page="${p}">
-                ${p}ページ目 合計
-              </td>
-            `;
-            for (let m = 1; m <= 12; m++) {
-              const val = sumTx({ page: p, month: m, type: 'expense' });
-              rowSum += val;
-              bodyHtml += `<td class="px-2 py-2.5 text-right text-[13px] font-semibold tabular-nums border-r border-[#b3e5fc]">${formatNum(val)}</td>`;
-            }
-            bodyHtml += `<td class="px-2 py-2.5 text-right text-[13px] font-bold tabular-nums bg-sky-50">${formatNum(rowSum)}</td></tr>`;
-          }
-        }
-
-        const cats = state.categories.filter(c => c.page === currentPage);
-        if (cats.length === 0 && currentPage !== 4) {
-          bodyHtml += `
-            <tr>
-              <td colspan="14" class="py-12 px-4 text-center text-slate-400 text-sm">
-                ${currentPage === 5 ? '5ページ目はフリー枠です。<br>下のボタンから自由に項目を追加できます。' : '項目がありません。'}
-              </td>
-            </tr>
-          `;
-        } else {
-          for (const cat of cats) {
-            let yearSum = 0;
-            const isSelected = (cat.id === selectedCatId);
-            const rowBg = isSelected ? 'bg-[#fef6dc]' : 'bg-white';
-            bodyHtml += `<tr class="border-b border-[#b3e5fc] ${rowBg}">`;
-            bodyHtml += `
-              <td class="sticky-col ${rowBg} min-w-[144px] max-w-[144px] px-2 py-2.5 border-r border-[#b3e5fc]">
-                <div class="flex items-center justify-between gap-1">
-                  <button type="button" data-open-detail="${cat.id}" data-month="${thisMonth}" class="text-left text-[13px] font-medium text-slate-800 truncate flex-1">${escapeHtml(getCatDisplayName(cat))}</button>
-                  <button type="button" data-edit-cat="${cat.id}" title="編集" class="text-slate-300 hover:text-[#00a6f4] text-xs p-0.5 shrink-0">✎</button>
-                </div>
-              </td>
-            `;
-            for (let m = 1; m <= 12; m++) {
-              const mVal = sumTx({ catId: cat.id, month: m });
-              yearSum += mVal;
-              const dateStr = `${currentYear}-${String(m).padStart(2, '0')}-01`;
-              bodyHtml += `
-                <td class="px-1.5 py-2 border-r border-[#b3e5fc] align-middle">
-                  <div class="flex items-center justify-between gap-1">
-                    <button type="button" data-open-calc="${cat.id}" data-date="${dateStr}" class="w-5 h-5 rounded-full border border-[#81d4fa] text-[#29b6f6] text-[12px] leading-none flex items-center justify-center shrink-0 active:scale-90 transition">＋</button>
-                    <button type="button" data-open-detail="${cat.id}" data-month="${m}" class="text-[13px] tabular-nums text-right flex-1 ${mVal > 0 ? 'font-medium text-slate-800' : 'text-slate-400'}">${formatNum(mVal)}</button>
-                  </div>
-                </td>
-              `;
-            }
-            bodyHtml += `<td class="px-2 py-2.5 text-right text-[13px] font-semibold tabular-nums bg-slate-50/70">${formatNum(yearSum)}</td></tr>`;
-          }
-        }
-        tbody.innerHTML = bodyHtml;
-
-        let footHtml = '<tr class="bg-[#e1f5fe] border-t-2 border-[#00a6f4] font-bold">';
-        footHtml += '<td class="sticky-col bg-[#e1f5fe] px-2 py-3 text-center text-[14px] text-[#00a6f4] border-r border-[#b3e5fc] tracking-[0.35em]">収支</td>';
-        let totalYearNet = 0;
-        for (let m = 1; m <= 12; m++) {
-          const inc = currentPage === 4 ? sumTx({ month: m, type: 'income' }) : sumTx({ page: currentPage, month: m, type: 'income' });
-          const exp = currentPage === 4 ? sumTx({ month: m, type: 'expense' }) : sumTx({ page: currentPage, month: m, type: 'expense' });
-          const net = inc - exp;
-          totalYearNet += net;
-          footHtml += `<td class="px-2 py-3 text-right text-[13px] tabular-nums border-r border-[#b3e5fc] ${net < 0 ? 'text-[#e53935]' : 'text-slate-800'}">${formatNum(net)}</td>`;
-        }
-        footHtml += `<td class="px-2 py-3 text-right text-[13px] tabular-nums ${totalYearNet < 0 ? 'text-[#e53935]' : 'text-slate-800'} bg-[#d2effc]">${formatNum(totalYearNet)}</td></tr>`;
-        tfoot.innerHTML = footHtml;
-
-        if (scrollToMonth) {
-          requestAnimationFrame(() => {
-            const wrap = document.getElementById('matrix-scroll-wrap');
-            const targetTh = thead.querySelector(`[data-col-month="${scrollToMonth}"]`);
-            if (wrap && targetTh) {
-              wrap.scrollLeft = Math.max(0, targetTh.offsetLeft - 148);
-            }
-          });
-        }
-      }
-
-      // =========================================================================
-      // 内訳ビュー
-      // =========================================================================
-      function openDetail(catId, month) {
-        selectedCatId = catId;
-        selectedDetailCatId = catId;
-        if (month) selectedDetailMonth = Number(month);
-        document.getElementById('main-view').classList.add('hidden');
-        document.getElementById('detail-view').classList.remove('hidden');
-        document.getElementById('detail-view').classList.add('flex');
-        renderDetail();
-      }
-
-      function closeDetail() {
-        selectedDetailCatId = null;
-        document.getElementById('detail-view').classList.add('hidden');
-        document.getElementById('detail-view').classList.remove('flex');
-        document.getElementById('main-view').classList.remove('hidden');
-        renderMain();
-      }
-
-      function renderDetail() {
-        const cat = state.categories.find(c => c.id === selectedDetailCatId);
-        if (!cat) return closeDetail();
-
-        document.getElementById('detail-title').textContent = `${getCatDisplayName(cat)}の内訳`;
-        const days = getDaysInMonth(currentYear, selectedDetailMonth);
-        document.getElementById('detail-month-label').textContent = `${selectedDetailMonth}月`;
-        document.getElementById('detail-range-label').textContent = `${selectedDetailMonth}/1-${selectedDetailMonth}/${days}`;
-
-        const list = state.transactions
-          .filter(tx => {
-            if (tx.catId !== cat.id) return false;
-            const [ty, tm] = tx.date.split('-').map(Number);
-            return ty === currentYear && tm === selectedDetailMonth;
-          })
-          .sort((a, b) => b.date.localeCompare(a.date));
-
-        const listEl = document.getElementById('detail-list');
-        if (list.length === 0) {
-          listEl.innerHTML = '<div class="py-16 text-center text-slate-400 text-sm">この月の明細はありません<br>右下の「＋」からテンキー入力できます</div>';
-        } else {
-          listEl.innerHTML = list.map(tx => {
-            const d = formatDateJP(tx.date);
-            const pMeta = PAYMENT_META[tx.payment] || PAYMENT_META.card;
-            const isSel = tx.id === selectedTxId;
-            return `
-              <div data-edit-tx="${tx.id}" data-cat="${cat.id}" data-date="${tx.date}" class="px-3 py-2.5 flex items-center justify-between ${isSel ? 'bg-[#fef6dc]' : 'bg-white'} hover:bg-sky-50 cursor-pointer transition">
-                <div>
-                  <div class="text-xs text-slate-600">${d.text} <span class="${d.wdClass}">${d.wd}</span></div>
-                  ${tx.memo ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(tx.memo)}</div>` : ''}
-                </div>
-                <div class="text-right">
-                  <div class="text-[11px] text-slate-400 leading-none mb-0.5">${pMeta.icon}</div>
-                  <div class="text-[17px] font-medium tabular-nums text-slate-800">${formatNum(tx.amount)}</div>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
-
-        const total = list.reduce((s, tx) => s + Number(tx.amount || 0), 0);
-        document.getElementById('detail-count-label').textContent = `合計 (${list.length}件)`;
-        document.getElementById('detail-total-amount').textContent = formatNum(total);
-
-        const sums = { cash: 0, emoney: 0, card: 0, point: 0 };
-        for (const tx of list) {
-          if (sums[tx.payment] !== undefined) sums[tx.payment] += Number(tx.amount || 0);
-        }
-        document.getElementById('detail-payment-breakdown').innerHTML = `
-          <span>💴 ${formatNum(sums.cash)}</span>
-          <span>📱 ${formatNum(sums.emoney)}</span>
-          <span>💳 ${formatNum(sums.card)}</span>
-          <span>🅿️ ${formatNum(sums.point)}</span>
-        `;
-      }
-
-      // =========================================================================
-      // 固定費管理モーダル
-      // =========================================================================
-      function renderFixedRules() {
-        const container = document.getElementById('fixed-rules-list');
-        if (state.fixedRules.length === 0) {
-          container.innerHTML = '<div class="py-10 text-center text-slate-400 text-sm">登録されている固定費ルールはありません</div>';
-          return;
-        }
-
-        const catMap = new Map(state.categories.map(c => [c.id, c]));
-        container.innerHTML = state.fixedRules.map(rule => {
-          const cat = catMap.get(rule.catId);
-          const catName = cat ? getCatDisplayName(cat) : '未分類';
-          const pMeta = PAYMENT_META[rule.payment] || PAYMENT_META.card;
-          const periodText = rule.endMonth ? `${rule.startMonth} 〜 ${rule.endMonth}` : `${rule.startMonth} 〜 無期限`;
-          const remain = calcRemainingCount(rule);
-          const remainBadge = remain === null
-            ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">無期限</span>'
-            : (remain === 0
-                ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-500 text-[10px] font-bold">終了</span>'
-                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] font-bold">残り ${remain}回</span>`);
-
-          return `
-            <div class="p-3 rounded-xl border ${rule.enabled ? 'border-sky-200 bg-white' : 'border-slate-200 bg-slate-50 opacity-75'} shadow-xs">
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex-1 min-w-0 cursor-pointer" data-edit-fixed="${rule.id}">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-sm font-bold text-slate-800 truncate">${escapeHtml(rule.title)}</span>
-                    ${remainBadge}
-                  </div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(catName)} ・ 毎月${rule.dayOfMonth}日 ・ ${pMeta.icon} ${pMeta.label}</div>
-                  <div class="text-[11px] text-slate-400 mt-0.5">期間: ${periodText}</div>
-                </div>
-                <div class="flex flex-col items-end gap-2 shrink-0">
-                  <label class="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" class="sr-only peer" data-toggle-fixed="${rule.id}" ${rule.enabled ? 'checked' : ''} />
-                    <div class="w-10 h-5 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#00a6f4]"></div>
-                  </label>
-                  <div class="text-base font-bold tabular-nums text-slate-800">${formatNum(rule.amount)}<span class="text-[10px] font-normal text-slate-500 ml-0.5">円</span></div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      function setFixedCatMode(mode) {
-        document.getElementById('fixed-cat-mode').value = mode;
-        const btnEx = document.getElementById('fixed-mode-existing');
-        const btnNew = document.getElementById('fixed-mode-new');
-        const areaEx = document.getElementById('fixed-existing-area');
-        const areaNew = document.getElementById('fixed-new-area');
-
-        if (mode === 'new') {
-          btnNew.className = 'py-1.5 rounded-lg text-xs font-bold bg-white text-[#00a6f4] shadow-sm transition';
-          btnEx.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500 transition';
-          areaEx.classList.add('hidden');
-          areaNew.classList.remove('hidden');
-          areaNew.classList.add('grid');
-        } else {
-          btnEx.className = 'py-1.5 rounded-lg text-xs font-bold bg-white text-[#00a6f4] shadow-sm transition';
-          btnNew.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500 transition';
-          areaNew.classList.add('hidden');
-          areaNew.classList.remove('grid');
-          areaEx.classList.remove('hidden');
-        }
-      }
-
-      function populateFixedCatSelect(pageNum, preferredCatId) {
-        const catSelect = document.getElementById('fixed-cat-id');
-        const hint = document.getElementById('fixed-no-cat-hint');
-        const pageCats = state.categories.filter(c => c.page === Number(pageNum));
-
-        if (pageCats.length === 0) {
-          catSelect.innerHTML = '<option value="">（項目がありません）</option>';
-          catSelect.disabled = true;
-          hint.classList.remove('hidden');
-        } else {
-          catSelect.disabled = false;
-          hint.classList.add('hidden');
-          catSelect.innerHTML = pageCats.map(c => `<option value="${c.id}">${escapeHtml(getCatDisplayName(c))}</option>`).join('');
-          if (preferredCatId && pageCats.some(c => c.id === preferredCatId)) {
-            catSelect.value = preferredCatId;
-          }
-        }
-      }
-
-      function openFixedEditModal(ruleId) {
-        const pageSelect = document.getElementById('fixed-page-select');
-        const delBtn = document.getElementById('btn-delete-fixed');
-        document.getElementById('fixed-new-cat-icon').value = '';
-        document.getElementById('fixed-new-cat-name').value = '';
-
-        if (ruleId) {
-          const rule = state.fixedRules.find(r => r.id === ruleId);
-          if (!rule) return;
-          const cat = state.categories.find(c => c.id === rule.catId);
-          const targetPage = (cat && [1, 2, 3, 5].includes(cat.page)) ? cat.page : 3;
-          document.getElementById('modal-fixed-edit-title').textContent = '固定費ルールを編集';
-          document.getElementById('fixed-id').value = rule.id;
-          document.getElementById('fixed-enabled').checked = !!rule.enabled;
-          pageSelect.value = String(targetPage);
-          setFixedCatMode('existing');
-          populateFixedCatSelect(targetPage, rule.catId);
-          document.getElementById('fixed-title').value = rule.title;
-          document.getElementById('fixed-amount').value = rule.amount;
-          document.getElementById('fixed-day').value = rule.dayOfMonth;
-          document.getElementById('fixed-payment').value = rule.payment || 'card';
-          document.getElementById('fixed-start').value = rule.startMonth || '2026-12';
-          document.getElementById('fixed-end').value = rule.endMonth || '';
-          delBtn.classList.remove('hidden');
-        } else {
-          const defaultPage = [1, 2, 3, 5].includes(currentPage) ? currentPage : 3;
-          document.getElementById('modal-fixed-edit-title').textContent = '新しい固定費ルールを追加';
-          document.getElementById('fixed-id').value = '';
-          document.getElementById('fixed-enabled').checked = true;
-          pageSelect.value = String(defaultPage);
-          setFixedCatMode('existing');
-          populateFixedCatSelect(defaultPage, null);
-          document.getElementById('fixed-title').value = '';
-          document.getElementById('fixed-amount').value = '';
-          document.getElementById('fixed-day').value = '28';
-          document.getElementById('fixed-payment').value = 'card';
-          const now = new Date();
-          document.getElementById('fixed-start').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-          document.getElementById('fixed-end').value = '';
-          delBtn.classList.add('hidden');
-        }
-        document.getElementById('modal-fixed-edit').classList.remove('hidden');
-      }
-
-      // =========================================================================
-      // 電卓付きテンキーモーダル
-      // =========================================================================
-      function openCalcModal(catId, defaultDate, editTxId) {
-        const catSelect = document.getElementById('calc-cat-select');
-        catSelect.innerHTML = state.categories.map(c => `<option value="${c.id}">${escapeHtml(getCatDisplayName(c))}</option>`).join('');
-
-        const delBtn = document.getElementById('calc-btn-delete-tx');
-        if (editTxId) {
-          const tx = state.transactions.find(t => t.id === editTxId);
-          if (!tx) return;
-          calc.editTxId = tx.id;
-          calc.catId = tx.catId;
-          calc.date = tx.date;
-          calc.payment = tx.payment || 'card';
-          calc.memo = tx.memo || '';
-          calc.currentInput = String(tx.amount);
-          delBtn.classList.remove('hidden');
-        } else {
-          calc.editTxId = null;
-          calc.catId = catId;
-          calc.date = defaultDate || `${currentYear}-12-14`;
-          calc.payment = 'card';
-          calc.memo = '';
-          calc.currentInput = '0';
-          delBtn.classList.add('hidden');
-        }
-        calc.accumulator = null;
-        calc.operator = null;
-        calc.waitingForOperand = false;
-        calc.expression = '';
-
-        catSelect.value = calc.catId;
-        document.getElementById('calc-date-input').value = calc.date;
-        document.getElementById('calc-date-label').textContent = formatDateShort(calc.date);
-        document.getElementById('calc-memo-input').value = calc.memo;
-        updateCalcPayUI();
-        updateCalcDisplay();
-        document.getElementById('modal-calc').classList.remove('hidden');
-      }
-
-      function updateCalcPayUI() {
-        const meta = PAYMENT_META[calc.payment] || PAYMENT_META.card;
-        document.getElementById('calc-pay-icon').textContent = meta.icon;
-        document.getElementById('calc-pay-label').textContent = meta.label;
-      }
-
-      function updateCalcDisplay() {
-        const num = Number(calc.currentInput);
-        document.getElementById('calc-display').textContent = isNaN(num) ? '0' : Math.round(num).toLocaleString('ja-JP');
-        document.getElementById('calc-expression').textContent = calc.expression;
-      }
-
-      function compute(a, b, op) {
-        if (op === '+') return a + b;
-        if (op === '-') return a - b;
-        if (op === '×') return a * b;
-        if (op === '÷') return b === 0 ? 0 : Math.round(a / b);
-        return b;
-      }
-
-      function handleCalcKey(key) {
-        if (key === 'AC') {
-          calc.currentInput = '0';
-          calc.accumulator = null;
-          calc.operator = null;
-          calc.waitingForOperand = false;
-          calc.expression = '';
-        } else if (key === 'C') {
-          calc.currentInput = '0';
-        } else if (key === 'BS') {
-          if (calc.waitingForOperand) return;
-          calc.currentInput = calc.currentInput.length > 1 ? calc.currentInput.slice(0, -1) : '0';
-        } else if (key === 'TAX10' || key === 'TAX8') {
-          const rate = key === 'TAX10' ? 1.1 : 1.08;
-          const val = Math.floor(Number(calc.currentInput || 0) * rate);
-          calc.expression = `${formatNum(calc.currentInput)} × ${rate}`;
-          calc.currentInput = String(val);
-          calc.waitingForOperand = true;
-        } else if (['+', '-', '×', '÷'].includes(key)) {
-          const inputVal = Number(calc.currentInput || 0);
-          if (calc.accumulator === null) {
-            calc.accumulator = inputVal;
-          } else if (!calc.waitingForOperand && calc.operator) {
-            calc.accumulator = compute(calc.accumulator, inputVal, calc.operator);
-            calc.currentInput = String(calc.accumulator);
-          }
-          calc.operator = key;
-          calc.waitingForOperand = true;
-          calc.expression = `${formatNum(calc.accumulator)} ${key}`;
-        } else if (key === '=') {
-          if (calc.operator && calc.accumulator !== null) {
-            const inputVal = Number(calc.currentInput || 0);
-            const result = compute(calc.accumulator, inputVal, calc.operator);
-            calc.expression = `${formatNum(calc.accumulator)} ${calc.operator} ${formatNum(inputVal)} =`;
-            calc.currentInput = String(result);
-            calc.accumulator = null;
-            calc.operator = null;
-            calc.waitingForOperand = true;
-          }
-        } else {
-          if (calc.waitingForOperand) {
-            calc.currentInput = (key === '00') ? '0' : key;
-            calc.waitingForOperand = false;
-          } else if (calc.currentInput === '0') {
-            calc.currentInput = (key === '00') ? '0' : key;
-          } else if (calc.currentInput.length < 10) {
-            calc.currentInput += key;
-          }
-        }
-        updateCalcDisplay();
-      }
-
-      function submitCalc() {
-        if (calc.operator && calc.accumulator !== null && !calc.waitingForOperand) {
-          calc.currentInput = String(compute(calc.accumulator, Number(calc.currentInput || 0), calc.operator));
-        }
-        const amount = Math.max(0, Math.round(Number(calc.currentInput || 0)));
-        const catId = document.getElementById('calc-cat-select').value;
-        const cat = state.categories.find(c => c.id === catId);
-        const date = document.getElementById('calc-date-input').value;
-        const memo = document.getElementById('calc-memo-input').value.trim();
-
-        if (calc.editTxId) {
-          const idx = state.transactions.findIndex(t => t.id === calc.editTxId);
-          if (idx >= 0) {
-            state.transactions[idx] = Object.assign({}, state.transactions[idx], { catId, date, amount, payment: calc.payment, memo });
-          }
-          showToast('明細を更新しました');
-        } else {
+</div>
+
+<!-- Settings & CSV Modal -->
+<div class="overlay center" id="settingsOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>⚙️ 設定・CSV連携</h3>
+      <button class="close-btn" data-close="settingsOverlay">✕</button>
+    </div>
+
+    <div class="field">
+      <label>CSV取り込みモード（重複防止）</label>
+      <select id="csvImportMode">
+        <option value="dedupe">重複を除外して追記（同じ日付・費目・金額・内容はスキップ）</option>
+        <option value="replace_all">既存データを全消去して置換（サンプルデータも消えます）</option>
+        <option value="replace_page">取り込み先ページのデータだけ消去して置換</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>取り込み先ページ（ページ振り分け）</label>
+      <select id="csvTargetPage">
+        <option value="auto">自動判定（既存の費目ページを維持・新規は2ページ目）</option>
+        <option value="1">すべて 1ページ目 へ取り込む</option>
+        <option value="2">すべて 2ページ目 へ取り込む</option>
+        <option value="3">すべて 3ページ目 へ取り込む</option>
+        <option value="5">すべて 5ページ目 へ取り込む</option>
+      </select>
+      <div class="hint-box" style="margin-top:6px;">
+        ※「既存費目のページを維持」は、すでに登録されている費目ならそのページへ振り分けます。<br/>
+        ※ 新規CSVにページ列がある場合はそのページ番号（1,2,3,5）を優先します。
+      </div>
+    </div>
+
+    <div class="field" style="display:flex; align-items:center; gap:8px;">
+      <input type="checkbox" id="csvOnly2023" checked style="width:auto;" />
+      <label for="csvOnly2023" style="margin:0; cursor:pointer;">2023年以降のデータのみ取り込む</label>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnImportCsv">📥 CSVを取り込む</button>
+      <button class="btn btn-outline" id="btnExportCsv">📤 CSV書き出し</button>
+    </div>
+    <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
+
+    <hr style="border:none; border-top:1px solid #E2E8F0; margin:16px 0;" />
+
+    <div class="hint-box" style="margin-bottom:10px;">
+      <strong>データリセット</strong><br/>
+      サンプルデータや重複データだけをスッキリ消したい場合はこちらを使ってください。
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-danger" id="btnClearSample">サンプルデータのみ削除</button>
+      <button class="btn btn-danger" id="btnClearAll">全明細を空にする</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'kakeibo_pwa_v2';
+  const PM_LIST = [
+    { key: 'クレジットカード', label: 'クレカ', icon: '💳' },
+    { key: '現金', label: '現金', icon: '💴' },
+    { key: '電子マネー', label: '電子マネー', icon: '📱' },
+    { key: 'ポイント', label: 'ポイント', icon: '🅿️' },
+  ];
+
+  const SAMPLE_CATEGORIES = [
+    { id: 'c_bigday', page: 2, icon: '', name: 'エブリィビッグデー' },
+    { id: 'c_welcia', page: 2, icon: '', name: 'Welcia' },
+    { id: 'c_iy', page: 2, icon: '', name: 'ヨーカドー' },
+    { id: 'c_mv', page: 2, icon: '', name: 'マックスバリュ' },
+    { id: 'c_espot', page: 2, icon: '', name: 'エスポット' },
+    { id: 'c_seiyu', page: 2, icon: '', name: 'SEIYUその他' },
+    { id: 'c_100', page: 2, icon: '', name: '100均' },
+    { id: 'c_eat', page: 2, icon: '💸', name: '外食(ﾟДﾟ)ｳﾏｰ' },
+    { id: 'c_kinder', page: 2, icon: '', name: '幼稚園月謝' },
+    { id: 'c_clothes', page: 2, icon: '👚', name: '服飾費' },
+    { id: 'c_flat35', page: 3, icon: '', name: 'フラット35毎月5日' },
+    { id: 'c_flat35m', page: 3, icon: '', name: 'フラット35MIX' },
+    { id: 'c_fire', page: 3, icon: '', name: '火災共済 毎月28日' },
+    { id: 'c_water', page: 3, icon: '💧', name: '水道費' },
+    { id: 'c_elec', page: 3, icon: '💡', name: '電気代' },
+    { id: 'c_gas', page: 3, icon: '', name: 'ガス' },
+    { id: 'c_net', page: 3, icon: '', name: 'おてがる光' },
+    { id: 'c_mobile', page: 3, icon: '', name: '携帯' },
+    { id: 'c_car', page: 3, icon: '', name: '車' },
+  ];
+
+  const SAMPLE_TX = [
+    { id: 's_1', date: '2026-12-29', categoryId: 'c_espot', note: '買い物', amount: 4742, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_2', date: '2026-12-25', categoryId: 'c_espot', note: '日用品', amount: 2211, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_3', date: '2026-12-23', categoryId: 'c_espot', note: '', amount: 2385, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_4', date: '2026-12-22', categoryId: 'c_espot', note: '', amount: 3727, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_5', date: '2026-12-18', categoryId: 'c_espot', note: '', amount: 5931, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_6', date: '2026-12-05', categoryId: 'c_espot', note: '', amount: 1655, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_7', date: '2026-12-14', categoryId: 'c_bigday', note: '', amount: 1190, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_8', date: '2026-12-20', categoryId: 'c_welcia', note: '', amount: 12307, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_9', date: '2026-12-12', categoryId: 'c_iy', note: '', amount: 2428, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_10', date: '2026-12-19', categoryId: 'c_seiyu', note: '', amount: 21678, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_11', date: '2026-12-11', categoryId: 'c_100', note: '', amount: 2198, paymentMethod: 'クレジットカード', isSample: true },
+    { id: 's_12', date: '2026-12-16', categoryId: 'c_eat', note: 'ランチ', amount: 10889, paymentMethod: 'クレジットカード', isSample: true },
+  ];
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return {
+      categories: JSON.parse(JSON.stringify(SAMPLE_CATEGORIES)),
+      transactions: JSON.parse(JSON.stringify(SAMPLE_TX)),
+      fixedRules: [],
+    };
+  }
+
+  let state = loadState();
+  let currentYear = 2026;
+  let currentPage = 2;
+  let selectedCatId = 'c_espot';
+  let selectedTxId = null;
+
+  // Detail state
+  let detailCatId = null;
+  let detailMonth = 12;
+
+  // Numpad state
+  let npEditingTxId = null;
+  let npExpr = '';
+  let npCurrent = '0';
+  let npPm = 'クレジットカード';
+  let npResetNext = false;
+
+  // Category edit state
+  let editingCatId = null;
+
+  // Fixed rule edit state
+  let editingRuleId = null;
+  let frMode = 'existing';
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => Number(n || 0).toLocaleString('ja-JP');
+  const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const toast = (msg) => {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  };
+
+  function catLabel(cat) {
+    if (!cat) return '';
+    return (cat.icon ? cat.icon + ' ' : '') + cat.name;
+  }
+
+  function normalizeText(s) {
+    return String(s || '').trim().replace(/\s+/g, '');
+  }
+
+  function txFingerprint(t) {
+    const cat = state.categories.find(c => c.id === t.categoryId);
+    const cname = cat ? normalizeText(cat.name) : normalizeText(t.categoryId);
+    return `${t.date}|${cname}|${Number(t.amount)}|${normalizeText(t.note)}|${normalizeText(t.paymentMethod)}`;
+  }
+
+  function clampDay(year, month1, day) {
+    const last = new Date(year, month1, 0).getDate();
+    return Math.min(Math.max(1, Number(day) || 1), last);
+  }
+
+  function applyFixedRules(forceUpToMonthKey = null) {
+    const now = new Date();
+    const todayStr = forceUpToMonthKey
+      ? `${forceUpToMonthKey}-31`
+      : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    let added = 0;
+
+    for (const r of state.fixedRules) {
+      if (!r.enabled || !r.startMonth) continue;
+      if (!Array.isArray(r.generatedKeys)) r.generatedKeys = [];
+      if (!Array.isArray(r.skippedKeys)) r.skippedKeys = [];
+      let [y, m] = r.startMonth.split('-').map(Number);
+      const endKey = r.endMonth || '9999-12';
+      let guard = 0;
+      while (guard++ < 240) {
+        const mk = `${y}-${String(m).padStart(2, '0')}`;
+        if (mk > endKey) break;
+        const d = clampDay(y, m, r.dayOfMonth);
+        const dateStr = `${mk}-${String(d).padStart(2, '0')}`;
+        if (dateStr > todayStr) break;
+        if (!r.generatedKeys.includes(mk) && !r.skippedKeys.includes(mk)) {
           state.transactions.push({
-            id: generateId('tx'),
-            catId,
-            date,
-            type: cat ? cat.kind : 'expense',
-            amount,
-            payment: calc.payment,
-            memo
+            id: `tx_fr_${r.id}_${mk}`,
+            date: dateStr,
+            categoryId: r.categoryId,
+            note: r.title || '固定費',
+            amount: Number(r.amount) || 0,
+            paymentMethod: r.paymentMethod || 'クレジットカード',
+            sourceRuleId: r.id,
           });
-          showToast(`${formatNum(amount)}円を記入しました`);
+          r.generatedKeys.push(mk);
+          added++;
         }
+        m++;
+        if (m > 12) { m = 1; y++; }
+      }
+    }
+    if (added > 0) saveState();
+    return added;
+  }
 
-        saveState();
-        document.getElementById('modal-calc').classList.add('hidden');
-        if (selectedDetailCatId) renderDetail();
-        else renderMain();
+  function remainingCount(rule) {
+    if (!rule.endMonth) return '無期限';
+    const [sy, sm] = (rule.startMonth || `${currentYear}-01`).split('-').map(Number);
+    const [ey, em] = rule.endMonth.split('-').map(Number);
+    const total = (ey - sy) * 12 + (em - sm) + 1;
+    const done = (rule.generatedKeys || []).length;
+    const rem = Math.max(0, total - done);
+    return `残り ${rem}回`;
+  }
+
+  function renderTable() {
+    $('yearLabel').textContent = `${currentYear}年`;
+    $('pageBadge').textContent = `${currentPage}ページ目`;
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.page) === currentPage);
+    });
+
+    const table = $('sheetTable');
+    const yearStr = String(currentYear);
+    const txsYear = state.transactions.filter(t => String(t.date || '').startsWith(yearStr));
+
+    let thead = `<thead><tr><th class="col-name">${currentPage === 4 ? 'ページ合計' : '費目'}</th>`;
+    for (let m = 1; m <= 12; m++) thead += `<th>${m}月</th>`;
+    thead += `<th>合計</th></tr></thead>`;
+
+    let tbody = '<tbody>';
+
+    if (currentPage === 4) {
+      $('addCatBar').style.display = 'none';
+      const pages = [1, 2, 3];
+      const grandMonths = Array(12).fill(0);
+      for (const p of pages) {
+        const catIds = new Set(state.categories.filter(c => c.page === p).map(c => c.id));
+        const months = Array(12).fill(0);
+        for (const t of txsYear) {
+          if (!catIds.has(t.categoryId)) continue;
+          const m = Number(t.date.slice(5, 7));
+          if (m >= 1 && m <= 12) months[m - 1] += Number(t.amount || 0);
+        }
+        const sum = months.reduce((a, b) => a + b, 0);
+        months.forEach((v, i) => grandMonths[i] += v);
+        tbody += `<tr data-jump-page="${p}"><td class="col-name"><div class="cat-cell"><span class="cat-name-text">${p}ページ目</span></div></td>`;
+        for (let i = 0; i < 12; i++) {
+          tbody += `<td class="col-val"><div class="val-cell"><span class="val-num ${months[i] === 0 ? 'zero' : ''}">${fmt(months[i])}</span></div></td>`;
+        }
+        tbody += `<td class="col-val"><div class="val-cell"><span class="val-num">${fmt(sum)}</span></div></td></tr>`;
+      }
+      const grandSum = grandMonths.reduce((a, b) => a + b, 0);
+      tbody += `<tr class="summary-row"><td class="col-name"><div class="cat-cell">合計（1〜3P）</div></td>`;
+      for (let i = 0; i < 12; i++) {
+        tbody += `<td class="col-val"><div class="val-cell"><span class="val-num neg">${fmt(-grandMonths[i])}</span></div></td>`;
+      }
+      tbody += `<td class="col-val"><div class="val-cell"><span class="val-num neg">${fmt(-grandSum)}</span></div></td></tr>`;
+    } else {
+      $('addCatBar').style.display = 'block';
+      const cats = state.categories.filter(c => c.page === currentPage);
+      const colTotals = Array(12).fill(0);
+
+      for (const cat of cats) {
+        const months = Array(12).fill(0);
+        for (const t of txsYear) {
+          if (t.categoryId !== cat.id) continue;
+          const m = Number(t.date.slice(5, 7));
+          if (m >= 1 && m <= 12) months[m - 1] += Number(t.amount || 0);
+        }
+        const sum = months.reduce((a, b) => a + b, 0);
+        months.forEach((v, i) => colTotals[i] += v);
+
+        const selClass = cat.id === selectedCatId ? 'selected-row' : '';
+        tbody += `<tr class="${selClass}" data-cat-id="${cat.id}">`;
+        tbody += `<td class="col-name"><div class="cat-cell" data-open-detail="${cat.id}">
+          <span class="cat-name-text">${escapeHtml(catLabel(cat))}</span>
+          <button class="edit-mini" data-edit-cat="${cat.id}" title="項目名を変更">✎</button>
+        </div></td>`;
+        for (let i = 0; i < 12; i++) {
+          tbody += `<td class="col-val"><div class="val-cell" data-add-tx="${cat.id}" data-month="${i + 1}">
+            <span class="plus-mini">＋</span>
+            <span class="val-num ${months[i] === 0 ? 'zero' : ''}">${fmt(months[i])}</span>
+          </div></td>`;
+        }
+        tbody += `<td class="col-val"><div class="val-cell" data-open-detail="${cat.id}">
+          <span class="val-num ${sum === 0 ? 'zero' : ''}">${fmt(sum)}</span>
+        </div></td></tr>`;
       }
 
-      // =========================================================================
-      // 費目編集モーダル
-      // =========================================================================
-      function openCatModal(catId) {
-        const delBtn = document.getElementById('btn-delete-cat');
-        if (catId) {
-          const cat = state.categories.find(c => c.id === catId);
-          if (!cat) return;
-          document.getElementById('modal-cat-title').textContent = '費目の編集';
-          document.getElementById('cat-id').value = cat.id;
-          document.getElementById('cat-icon').value = cat.icon || '';
-          document.getElementById('cat-name').value = cat.name;
-          document.getElementById('cat-page').value = String(cat.page);
-          document.getElementById('cat-kind').value = cat.kind || 'expense';
-          delBtn.classList.remove('hidden');
-        } else {
-          document.getElementById('modal-cat-title').textContent = '新しい項目を追加';
-          document.getElementById('cat-id').value = '';
-          document.getElementById('cat-icon').value = '';
-          document.getElementById('cat-name').value = '';
-          document.getElementById('cat-page').value = String(currentPage);
-          document.getElementById('cat-kind').value = 'expense';
-          delBtn.classList.add('hidden');
-        }
-        document.getElementById('modal-cat').classList.remove('hidden');
+      const grandSum = colTotals.reduce((a, b) => a + b, 0);
+      tbody += `<tr class="summary-row"><td class="col-name"><div class="cat-cell">収 支</div></td>`;
+      for (let i = 0; i < 12; i++) {
+        tbody += `<td class="col-val"><div class="val-cell"><span class="val-num neg">${fmt(-colTotals[i])}</span></div></td>`;
       }
+      tbody += `<td class="col-val"><div class="val-cell"><span class="val-num neg">${fmt(-grandSum)}</span></div></td></tr>`;
+    }
 
-      // =========================================================================
-      // CSV インポート / エクスポート
-      // =========================================================================
-      function parseCSVLine(line) {
-        const result = [];
-        let cur = '';
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') {
-            if (inQuotes && line[i + 1] === '"') {
-              cur += '"';
-              i += 1;
-            } else {
-              inQuotes = !inQuotes;
-            }
-          } else if (ch === ',' && !inQuotes) {
-            result.push(cur.trim());
-            cur = '';
-          } else {
-            cur += ch;
-          }
-        }
-        result.push(cur.trim());
-        return result;
-      }
+    tbody += '</tbody>';
+    table.innerHTML = thead + tbody;
 
-      function importCSVText(text) {
-        const only2023 = document.getElementById('chk-import-2023').checked;
-        const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim());
-        if (lines.length < 2) {
-          showToast('有効なCSVデータがありません');
-          return;
-        }
+    // Bind table events
+    table.querySelectorAll('[data-jump-page]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        currentPage = Number(tr.dataset.jumpPage);
+        renderTable();
+      });
+    });
+    table.querySelectorAll('[data-edit-cat]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCatModal(btn.dataset.editCat);
+      });
+    });
+    table.querySelectorAll('[data-open-detail]').forEach(el => {
+      el.addEventListener('click', () => {
+        selectedCatId = el.dataset.openDetail;
+        openDetail(el.dataset.openDetail, detailMonth);
+        renderTable();
+      });
+    });
+    table.querySelectorAll('[data-add-tx]').forEach(el => {
+      el.addEventListener('click', () => {
+        selectedCatId = el.dataset.addTx;
+        const m = Number(el.dataset.month);
+        openNumpad({ categoryId: selectedCatId, month: m });
+        renderTable();
+      });
+    });
+  }
 
-        let importedCount = 0;
-        let addedCats = 0;
-        const startIdx = lines[0].includes('日付') ? 1 : 0;
+  function scrollToMonth(m) {
+    const wrap = $('tableWrap');
+    const colW = 88;
+    wrap.scrollLeft = Math.max(0, (m - 2) * colW);
+  }
 
-        for (let i = startIdx; i < lines.length; i++) {
-          const cols = parseCSVLine(lines[i]);
-          const rawDate = cols[0];
-          const rawCat = cols[1];
-          const rawMemo = cols[2];
-          const rawInc = cols[3];
-          const rawExp = cols[4];
-          const rawPay = cols[5];
-          if (!rawDate) continue;
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
 
-          const dateNorm = rawDate.replace(/\//g, '-');
-          if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(dateNorm)) continue;
-          const [y, m, d] = dateNorm.split('-').map(Number);
-          if (only2023 && y < 2023) continue;
+  // Detail View
+  function openDetail(catId, month) {
+    detailCatId = catId;
+    detailMonth = month || 12;
+    renderDetail();
+    $('detailOverlay').classList.add('open');
+  }
 
-          const isoDate = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-          const incAmt = Number(String(rawInc || '0').replace(/,/g, '')) || 0;
-          const expAmt = Number(String(rawExp || '0').replace(/,/g, '')) || 0;
-          const type = (incAmt > 0 && expAmt === 0) ? 'income' : 'expense';
-          const amount = type === 'income' ? incAmt : expAmt;
+  function renderDetail() {
+    const cat = state.categories.find(c => c.id === detailCatId);
+    if (!cat) return;
+    $('detailTitle').textContent = `${catLabel(cat)}の内訳`;
+    const lastDay = new Date(currentYear, detailMonth, 0).getDate();
+    $('detailMonthLabel').textContent = `${detailMonth}月`;
+    $('detailMonthRange').textContent = `${detailMonth}/1-${detailMonth}/${lastDay}`;
 
-          let cat = state.categories.find(c => c.name === rawCat || `${c.icon}${c.name}` === rawCat);
-          if (!cat) {
-            cat = { id: generateId('cat'), name: rawCat || '未分類', icon: '', page: 2, kind: type };
-            state.categories.push(cat);
-            addedCats += 1;
-          }
-          const payStr = rawPay || '';
-          const pay = payStr.includes('現金') ? 'cash' : payStr.includes('電子') ? 'emoney' : payStr.includes('ポイント') ? 'point' : 'card';
+    const prefix = `${currentYear}-${String(detailMonth).padStart(2, '0')}`;
+    const list = state.transactions
+      .filter(t => t.categoryId === detailCatId && String(t.date).startsWith(prefix))
+      .sort((a, b) => b.date.localeCompare(a.date));
 
-          state.transactions.push({
-            id: generateId('tx'),
-            catId: cat.id,
-            date: isoDate,
-            type,
-            amount,
-            payment: pay,
-            memo: rawMemo || ''
-          });
-          importedCount += 1;
-        }
+    const container = $('detailList');
+    if (list.length === 0) {
+      container.innerHTML = `<div style="text-align:center; padding:48px 16px; color:#94A3B8; font-size:13px;">この月の明細はありません</div>`;
+    } else {
+      const days = ['日', '月', '火', '水', '木', '金', '土'];
+      container.innerHTML = list.map(t => {
+        const dt = new Date(t.date + 'T00:00:00');
+        const label = `${dt.getMonth() + 1}月${dt.getDate()}日（${days[dt.getDay()]}）`;
+        const pm = PM_LIST.find(p => p.key === t.paymentMethod) || PM_LIST[0];
+        return `<div class="tx-row ${t.id === selectedTxId ? 'selected' : ''}" data-tx-id="${t.id}">
+          <div class="tx-left">
+            <span class="tx-date">${label}</span>
+            ${t.note ? `<span class="tx-note">${escapeHtml(t.note)}</span>` : ''}
+          </div>
+          <div class="tx-right">
+            <span class="tx-pm">${pm.icon}</span>
+            <span class="tx-amount">${fmt(t.amount)}</span>
+          </div>
+        </div>`;
+      }).join('');
 
-        saveState();
-        renderMain();
-        const statusEl = document.getElementById('csv-import-status');
-        statusEl.classList.remove('hidden');
-        statusEl.textContent = `${importedCount}件を取り込みました（新規費目: ${addedCats}件）。`;
-        showToast(`${importedCount}件インポート完了`);
-      }
-
-      function exportCSV() {
-        const catMap = new Map(state.categories.map(c => [c.id, c]));
-        const payLabel = { cash: '現金', emoney: '電子マネー', card: 'クレジットカード', point: 'ポイント' };
-        const rows = ['日付,費目,内容,収入,支出,決済方法'];
-        const sorted = state.transactions.slice().sort((a, b) => a.date.localeCompare(b.date));
-
-        for (const tx of sorted) {
-          const cat = catMap.get(tx.catId);
-          const catName = cat ? `${cat.icon || ''}${cat.name}` : '未分類';
-          const inc = tx.type === 'income' ? tx.amount : 0;
-          const exp = tx.type === 'expense' ? tx.amount : 0;
-          const safeMemo = `"${String(tx.memo || '').replace(/"/g, '""')}"`;
-          rows.push(`${tx.date.replace(/-/g, '/')},${catName},${safeMemo},${inc},${exp},${payLabel[tx.payment] || 'クレジットカード'}`);
-        }
-
-        const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `kakeibo_export_${currentYear}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('CSVを書き出しました');
-      }
-
-      // =========================================================================
-      // イベント委譲 & リスナー登録
-      // =========================================================================
-      function bindEvents() {
-        // 下部ナビ
-        document.querySelectorAll('.nav-tab').forEach(btn => {
-          btn.addEventListener('click', () => {
-            currentPage = Number(btn.dataset.page);
-            if (selectedDetailCatId) closeDetail();
-            else renderMain();
-          });
-        });
-
-        // モーダル閉じるボタン
-        document.querySelectorAll('[data-close]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            document.getElementById(btn.dataset.close).classList.add('hidden');
-          });
-        });
-
-        // テーブル内のクリック（イベント委譲）
-        document.getElementById('matrix-table').addEventListener('click', e => {
-          const target = e.target.closest('button, td[data-goto-page]');
-          if (!target) return;
-
-          if (target.dataset.action === 'prev-year') {
-            currentYear -= 1;
-            renderMain();
-          } else if (target.dataset.action === 'next-year') {
-            currentYear += 1;
-            renderMain();
-          } else if (target.dataset.gotoPage) {
-            currentPage = Number(target.dataset.gotoPage);
-            renderMain();
-          } else if (target.dataset.openDetail) {
-            openDetail(target.dataset.openDetail, target.dataset.month);
-          } else if (target.dataset.editCat) {
-            openCatModal(target.dataset.editCat);
-          } else if (target.dataset.openCalc) {
-            selectedCatId = target.dataset.openCalc;
-            renderMain();
-            openCalcModal(target.dataset.openCalc, target.dataset.date, null);
-          }
-        });
-
-        // 内訳リストのクリック（イベント委譲）
-        document.getElementById('detail-list').addEventListener('click', e => {
-          const row = e.target.closest('[data-edit-tx]');
-          if (!row) return;
-          selectedTxId = row.dataset.editTx;
+      container.querySelectorAll('.tx-row').forEach(row => {
+        row.addEventListener('click', () => {
+          selectedTxId = row.dataset.txId;
+          const tx = state.transactions.find(x => x.id === selectedTxId);
           renderDetail();
-          openCalcModal(row.dataset.cat, row.dataset.date, row.dataset.editTx);
+          if (tx) openNumpad({ tx });
         });
+      });
+    }
 
-        // 固定費リストのクリック・切替（イベント委譲）
-        const fixedListEl = document.getElementById('fixed-rules-list');
-        fixedListEl.addEventListener('click', e => {
-          const editTarget = e.target.closest('[data-edit-fixed]');
-          if (editTarget) openFixedEditModal(editTarget.dataset.editFixed);
-        });
-        fixedListEl.addEventListener('change', e => {
-          const chk = e.target.closest('[data-toggle-fixed]');
-          if (!chk) return;
-          const rule = state.fixedRules.find(r => r.id === chk.dataset.toggleFixed);
-          if (!rule) return;
-          rule.enabled = chk.checked;
-          saveState();
-          renderFixedRules();
-          showToast(chk.checked ? `「${rule.title}」をONにしました` : `「${rule.title}」を一時停止しました`);
-        });
+    const total = list.reduce((s, t) => s + Number(t.amount || 0), 0);
+    $('detailCountLabel').textContent = `合計 (${list.length}件)`;
+    $('detailTotalVal').textContent = fmt(total);
 
-        // ヘッダーボタン
-        document.getElementById('btn-today').addEventListener('click', () => {
-          const now = new Date();
-          currentYear = now.getFullYear();
-          renderMain(now.getMonth() + 1);
-          showToast(`${currentYear}年${now.getMonth() + 1}月へ移動`);
-        });
-        document.getElementById('btn-open-settings').addEventListener('click', () => {
-          document.getElementById('modal-settings').classList.remove('hidden');
-        });
-        document.getElementById('btn-open-cat-manager').addEventListener('click', () => openCatModal(null));
-        document.getElementById('btn-add-category-inline').addEventListener('click', () => openCatModal(null));
+    const pmSums = {};
+    PM_LIST.forEach(p => pmSums[p.key] = 0);
+    list.forEach(t => {
+      const k = pmSums.hasOwnProperty(t.paymentMethod) ? t.paymentMethod : 'クレジットカード';
+      pmSums[k] += Number(t.amount || 0);
+    });
+    $('detailPmRow').innerHTML = `<span>決済内訳</span><span>` +
+      PM_LIST.map(p => `${p.icon} ${fmt(pmSums[p.key])}`).join('　') + `</span>`;
+  }
 
-        // 固定費モーダル
-        document.getElementById('btn-open-fixed').addEventListener('click', () => {
-          renderFixedRules();
-          document.getElementById('modal-fixed').classList.remove('hidden');
-        });
-        document.getElementById('btn-fixed-add').addEventListener('click', () => openFixedEditModal(null));
-        document.getElementById('btn-fixed-run-now').addEventListener('click', () => {
-          const added = applyFixedRules(new Date());
-          renderFixedRules();
-          if (selectedDetailCatId) renderDetail();
-          else renderMain();
-          showToast(added > 0 ? `固定費を${added}件自動入力しました` : '未反映の固定費はありません');
-        });
+  // Numpad
+  function openNumpad({ categoryId, month, tx } = {}) {
+    const sel = $('npCat');
+    sel.innerHTML = state.categories
+      .filter(c => c.page !== 4)
+      .map(c => `<option value="${c.id}">${escapeHtml(catLabel(c))} (${c.page}P)</option>`)
+      .join('');
 
-        document.getElementById('fixed-page-select').addEventListener('change', e => {
-          populateFixedCatSelect(e.target.value, null);
-        });
-        document.getElementById('fixed-mode-existing').addEventListener('click', () => setFixedCatMode('existing'));
-        document.getElementById('fixed-mode-new').addEventListener('click', () => setFixedCatMode('new'));
+    if (tx) {
+      npEditingTxId = tx.id;
+      $('npDate').value = tx.date;
+      sel.value = tx.categoryId;
+      $('npNote').value = tx.note || '';
+      npPm = tx.paymentMethod || 'クレジットカード';
+      npCurrent = String(tx.amount || 0);
+      npExpr = '';
+      $('npDelete').style.display = 'block';
+    } else {
+      npEditingTxId = null;
+      const now = new Date();
+      const m = month || now.getMonth() + 1;
+      const d = (currentYear === now.getFullYear() && m === now.getMonth() + 1) ? now.getDate() : 1;
+      $('npDate').value = `${currentYear}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      sel.value = categoryId || selectedCatId || (state.categories[0]?.id || '');
+      $('npNote').value = '';
+      npPm = 'クレジットカード';
+      npCurrent = '0';
+      npExpr = '';
+      $('npDelete').style.display = 'none';
+    }
+    npResetNext = false;
+    updateNumpadDisplay();
+    $('numpadOverlay').classList.add('open');
+  }
 
-        document.getElementById('form-fixed').addEventListener('submit', e => {
-          e.preventDefault();
-          const id = document.getElementById('fixed-id').value;
-          const enabled = document.getElementById('fixed-enabled').checked;
-          const targetPage = Number(document.getElementById('fixed-page-select').value);
-          const mode = document.getElementById('fixed-cat-mode').value;
-          let catId = document.getElementById('fixed-cat-id').value;
+  function updateNumpadDisplay() {
+    const pm = PM_LIST.find(p => p.key === npPm) || PM_LIST[0];
+    $('npPmIcon').textContent = pm.icon;
+    $('npPmLabel').textContent = pm.label;
+    $('npExpr').textContent = npExpr.replace(/\*/g, '×').replace(/\//g, '÷');
+    const num = Number(npCurrent);
+    $('npDisplay').textContent = isNaN(num) ? npCurrent : fmt(num);
+  }
 
-          if (mode === 'new') {
-            const newIcon = document.getElementById('fixed-new-cat-icon').value.trim();
-            const newName = document.getElementById('fixed-new-cat-name').value.trim();
-            if (!newName) {
-              showToast('新しい項目名を入力してください');
-              return;
-            }
-            const newCat = { id: generateId('cat'), icon: newIcon, name: newName, page: targetPage, kind: 'expense' };
-            state.categories.push(newCat);
-            catId = newCat.id;
-          } else if (!catId) {
-            showToast('既存の項目を選ぶか、「新規項目を追加」してください');
-            return;
-          }
+  function evalExprSafe(expr) {
+    try {
+      const cleaned = expr.replace(/[^0-9+\-*/.]/g, '');
+      if (!cleaned) return 0;
+      // eslint-disable-next-line no-new-func
+      const res = Function(`"use strict"; return (${cleaned})`)();
+      return Math.round(Number(res) || 0);
+    } catch (e) {
+      return Number(npCurrent) || 0;
+    }
+  }
 
-          const title = document.getElementById('fixed-title').value.trim();
-          const amount = Number(document.getElementById('fixed-amount').value || 0);
-          const dayOfMonth = Math.min(31, Math.max(1, Number(document.getElementById('fixed-day').value || 1)));
-          const payment = document.getElementById('fixed-payment').value;
-          const startMonth = document.getElementById('fixed-start').value;
-          const endMonth = document.getElementById('fixed-end').value;
-
-          if (id) {
-            const rule = state.fixedRules.find(r => r.id === id);
-            if (rule) {
-              Object.assign(rule, { enabled, catId, title, amount, dayOfMonth, payment, startMonth, endMonth });
-            }
-            showToast('固定費ルールを更新しました');
-          } else {
-            state.fixedRules.push({
-              id: generateId('fix'),
-              enabled, catId, title, amount, dayOfMonth, payment, startMonth, endMonth,
-              generatedKeys: [], skippedKeys: []
-            });
-            showToast('新しい固定費ルールを追加しました');
-          }
-
-          saveState();
-          document.getElementById('modal-fixed-edit').classList.add('hidden');
-          renderFixedRules();
-          if (!selectedDetailCatId) renderMain();
-        });
-
-        document.getElementById('btn-delete-fixed').addEventListener('click', () => {
-          const id = document.getElementById('fixed-id').value;
-          if (!id) return;
-          openConfirm('この固定費ルールを削除しますか？（既に入力済みの明細は残ります）', () => {
-            state.fixedRules = state.fixedRules.filter(r => r.id !== id);
-            saveState();
-            document.getElementById('modal-fixed-edit').classList.add('hidden');
-            renderFixedRules();
-            showToast('固定費ルールを削除しました');
-          });
-        });
-
-        // メモモーダル
-        document.getElementById('btn-open-memo').addEventListener('click', () => {
-          document.getElementById('app-memo-text').value = state.memo || '';
-          document.getElementById('modal-memo').classList.remove('hidden');
-        });
-        document.getElementById('btn-save-memo').addEventListener('click', () => {
-          state.memo = document.getElementById('app-memo-text').value;
-          saveState();
-          document.getElementById('modal-memo').classList.add('hidden');
-          showToast('メモを保存しました');
-        });
-
-        // 内訳ビュー
-        document.getElementById('btn-detail-back').addEventListener('click', closeDetail);
-        document.getElementById('btn-detail-prev-month').addEventListener('click', () => {
-          selectedDetailMonth -= 1;
-          if (selectedDetailMonth < 1) { selectedDetailMonth = 12; currentYear -= 1; }
-          renderDetail();
-        });
-        document.getElementById('btn-detail-next-month').addEventListener('click', () => {
-          selectedDetailMonth += 1;
-          if (selectedDetailMonth > 12) { selectedDetailMonth = 1; currentYear += 1; }
-          renderDetail();
-        });
-        document.getElementById('btn-detail-edit-cat').addEventListener('click', () => openCatModal(selectedDetailCatId));
-        document.getElementById('btn-detail-add-tx').addEventListener('click', () => {
-          const dateStr = `${currentYear}-${String(selectedDetailMonth).padStart(2, '0')}-14`;
-          openCalcModal(selectedDetailCatId, dateStr, null);
-        });
-
-        // 電卓テンキー
-        document.querySelectorAll('.calc-btn').forEach(btn => {
-          btn.addEventListener('click', () => handleCalcKey(btn.dataset.key));
-        });
-        document.getElementById('calc-date-input').addEventListener('change', e => {
-          if (e.target.value) {
-            calc.date = e.target.value;
-            document.getElementById('calc-date-label').textContent = formatDateShort(calc.date);
-          }
-        });
-        document.getElementById('calc-pay-toggle').addEventListener('click', () => {
-          const idx = PAYMENT_ORDER.indexOf(calc.payment);
-          calc.payment = PAYMENT_ORDER[(idx + 1) % PAYMENT_ORDER.length];
-          updateCalcPayUI();
-        });
-        document.getElementById('calc-cancel').addEventListener('click', () => {
-          document.getElementById('modal-calc').classList.add('hidden');
-        });
-        document.getElementById('calc-submit').addEventListener('click', submitCalc);
-        document.getElementById('calc-btn-delete-tx').addEventListener('click', () => {
-          if (!calc.editTxId) return;
-          openConfirm('この明細を削除しますか？', () => {
-            const target = state.transactions.find(t => t.id === calc.editTxId);
-            if (target && target.sourceRuleId && target.sourceMonthKey) {
-              const rule = state.fixedRules.find(r => r.id === target.sourceRuleId);
-              if (rule) {
-                if (!Array.isArray(rule.skippedKeys)) rule.skippedKeys = [];
-                if (!rule.skippedKeys.includes(target.sourceMonthKey)) rule.skippedKeys.push(target.sourceMonthKey);
-              }
-            }
-            state.transactions = state.transactions.filter(t => t.id !== calc.editTxId);
-            saveState();
-            document.getElementById('modal-calc').classList.add('hidden');
-            showToast('削除しました');
-            if (selectedDetailCatId) renderDetail();
-            else renderMain();
-          });
-        });
-
-        // 費目フォーム
-        document.getElementById('form-cat').addEventListener('submit', e => {
-          e.preventDefault();
-          const id = document.getElementById('cat-id').value;
-          const icon = document.getElementById('cat-icon').value.trim();
-          const name = document.getElementById('cat-name').value.trim();
-          const page = Number(document.getElementById('cat-page').value);
-          const kind = document.getElementById('cat-kind').value;
-          if (!name) return;
-
-          if (id) {
-            const cat = state.categories.find(c => c.id === id);
-            if (cat) Object.assign(cat, { icon, name, page, kind });
-            showToast('費目を更新しました');
-          } else {
-            state.categories.push({ id: generateId('cat'), icon, name, page, kind });
-            showToast('新しい項目を追加しました');
-          }
-          saveState();
-          document.getElementById('modal-cat').classList.add('hidden');
-          if (selectedDetailCatId) renderDetail();
-          else renderMain();
-        });
-
-        document.getElementById('btn-delete-cat').addEventListener('click', () => {
-          const id = document.getElementById('cat-id').value;
-          if (!id) return;
-          openConfirm('この費目と紐づく明細を削除しますか？', () => {
-            state.categories = state.categories.filter(c => c.id !== id);
-            state.transactions = state.transactions.filter(t => t.catId !== id);
-            saveState();
-            document.getElementById('modal-cat').classList.add('hidden');
-            showToast('費目を削除しました');
-            if (selectedDetailCatId === id) closeDetail();
-            else renderMain();
-          });
-        });
-
-        // CSVインポート / エクスポート / 初期化
-        document.getElementById('csv-file-input').addEventListener('change', e => {
-          const file = e.target.files && e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = ev => {
-            const buf = ev.target.result;
-            let text = '';
-            try {
-              text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-            } catch (err) {
-              text = new TextDecoder('shift-jis').decode(buf);
-            }
-            importCSVText(text);
-          };
-          reader.readAsArrayBuffer(file);
-          e.target.value = '';
-        });
-
-        document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
-        document.getElementById('btn-reset-data').addEventListener('click', () => {
-          openConfirm('すべてのデータを初期サンプル状態に戻しますか？', () => {
-            state = createInitialState();
-            saveState();
-            document.getElementById('modal-settings').classList.add('hidden');
-            currentYear = 2026;
-            currentPage = 2;
-            if (selectedDetailCatId) closeDetail();
-            else renderMain(12);
-            showToast('初期データに戻しました');
-          });
-        });
-
-        // 確認ダイアログ
-        document.getElementById('confirm-cancel').addEventListener('click', () => {
-          document.getElementById('modal-confirm').classList.add('hidden');
-          confirmCallback = null;
-        });
-        document.getElementById('confirm-ok').addEventListener('click', () => {
-          document.getElementById('modal-confirm').classList.add('hidden');
-          if (confirmCallback) confirmCallback();
-          confirmCallback = null;
-        });
+  function handleNumpadKey(k) {
+    if (k === 'AC') { npCurrent = '0'; npExpr = ''; }
+    else if (k === 'C') { npCurrent = '0'; }
+    else if (k === 'BS') { npCurrent = npCurrent.length > 1 ? npCurrent.slice(0, -1) : '0'; }
+    else if (k === 'TAX10') { npCurrent = String(Math.round((Number(npCurrent) || 0) * 1.1)); npExpr = ''; }
+    else if (k === 'TAX8') { npCurrent = String(Math.round((Number(npCurrent) || 0) * 1.08)); npExpr = ''; }
+    else if (['+', '-', '*', '/'].includes(k)) {
+      npExpr = (npExpr && !npResetNext ? npExpr + npCurrent : npCurrent) + k;
+      npResetNext = true;
+    } else if (k === '=') {
+      if (npExpr) {
+        npCurrent = String(evalExprSafe(npExpr + npCurrent));
+        npExpr = '';
+        npResetNext = true;
       }
-
-      // =========================================================================
-      // 初期化
-      // =========================================================================
-      function init() {
-        bindEvents();
-        const autoAdded = applyFixedRules(new Date());
-        renderMain(12);
-        if (autoAdded > 0) {
-          showToast(`固定費を${autoAdded}件自動入力しました`);
-        }
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+    } else {
+      if (npResetNext || npCurrent === '0') {
+        npCurrent = (k === '00') ? '0' : k;
+        npResetNext = false;
       } else {
-        init();
+        npCurrent += k;
       }
-    })();
-  </script>
+    }
+    updateNumpadDisplay();
+  }
+
+  // Category Modal
+  function openCatModal(catId = null) {
+    editingCatId = catId;
+    if (catId) {
+      const c = state.categories.find(x => x.id === catId);
+      if (!c) return;
+      $('catModalTitle').textContent = '費目を編集';
+      $('catIconInput').value = c.icon || '';
+      $('catNameInput').value = c.name || '';
+      $('catPageInput').value = String(c.page);
+      $('btnDeleteCat').style.display = 'block';
+    } else {
+      $('catModalTitle').textContent = '新しい費目を追加';
+      $('catIconInput').value = '';
+      $('catNameInput').value = '';
+      $('catPageInput').value = String(currentPage === 4 ? 2 : currentPage);
+      $('btnDeleteCat').style.display = 'none';
+    }
+    $('catOverlay').classList.add('open');
+  }
+
+  // Fixed Rule Modals
+  function renderFixedRules() {
+    const wrap = $('fixedRuleList');
+    if (state.fixedRules.length === 0) {
+      wrap.innerHTML = `<div style="text-align:center; padding:24px; color:#94A3B8; font-size:13px;">登録された固定費ルールはありません</div>`;
+      return;
+    }
+    wrap.innerHTML = state.fixedRules.map(r => {
+      const cat = state.categories.find(c => c.id === r.categoryId);
+      const period = `${r.startMonth} 〜 ${r.endMonth || '無期限'}`;
+      return `<div class="rule-card">
+        <div class="rule-top">
+          <div class="rule-title">${escapeHtml(r.title || catLabel(cat))}</div>
+          <label class="switch">
+            <input type="checkbox" data-toggle-rule="${r.id}" ${r.enabled ? 'checked' : ''} />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="rule-meta">
+          <div>${escapeHtml(catLabel(cat))}（${cat ? cat.page : '?'}ページ目） / <strong>${fmt(r.amount)}円</strong> / 毎月${r.dayOfMonth}日</div>
+          <div>期間: ${period} <span class="badge">${remainingCount(r)}</span></div>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn btn-secondary" style="padding:6px; font-size:12px;" data-edit-rule="${r.id}">編集</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    wrap.querySelectorAll('[data-toggle-rule]').forEach(ch => {
+      ch.addEventListener('change', () => {
+        const r = state.fixedRules.find(x => x.id === ch.dataset.toggleRule);
+        if (r) { r.enabled = ch.checked; saveState(); toast(r.enabled ? '固定費をONにしました' : '固定費をOFFにしました'); }
+      });
+    });
+    wrap.querySelectorAll('[data-edit-rule]').forEach(btn => {
+      btn.addEventListener('click', () => openFixedEdit(btn.dataset.editRule));
+    });
+  }
+
+  function populateFixedCategorySelect(pageNum, selectedId = null) {
+    const cats = state.categories.filter(c => c.page === Number(pageNum));
+    const sel = $('frCatSelect');
+    const hint = $('frNoCatHint');
+    if (cats.length === 0) {
+      sel.innerHTML = `<option value="">（項目なし）</option>`;
+      hint.style.display = 'block';
+    } else {
+      sel.innerHTML = cats.map(c => `<option value="${c.id}">${escapeHtml(catLabel(c))}</option>`).join('');
+      if (selectedId && cats.some(c => c.id === selectedId)) sel.value = selectedId;
+      hint.style.display = 'none';
+    }
+  }
+
+  function setFrMode(mode) {
+    frMode = mode;
+    $('frModeExisting').classList.toggle('active', mode === 'existing');
+    $('frModeNew').classList.toggle('active', mode === 'new');
+    $('frExistingWrap').style.display = mode === 'existing' ? 'block' : 'none';
+    $('frNewWrap').style.display = mode === 'new' ? 'block' : 'none';
+  }
+
+  function openFixedEdit(ruleId = null) {
+    editingRuleId = ruleId;
+    if (ruleId) {
+      const r = state.fixedRules.find(x => x.id === ruleId);
+      if (!r) return;
+      const cat = state.categories.find(c => c.id === r.categoryId);
+      const p = cat ? cat.page : 3;
+      $('fixedEditTitle').textContent = '固定費ルールを編集';
+      $('frEnabled').checked = !!r.enabled;
+      $('frPage').value = String(p);
+      setFrMode('existing');
+      populateFixedCategorySelect(p, r.categoryId);
+      $('frTitle').value = r.title || '';
+      $('frAmount').value = r.amount || '';
+      $('frDay').value = r.dayOfMonth || 28;
+      $('frPm').value = r.paymentMethod || 'クレジットカード';
+      $('frStartMonth').value = r.startMonth || `${currentYear}-01`;
+      $('frEndMonth').value = r.endMonth || '';
+      $('btnDeleteFixedRule').style.display = 'block';
+    } else {
+      const defaultP = currentPage === 4 ? 3 : currentPage;
+      $('fixedEditTitle').textContent = '新しい固定費ルールを追加';
+      $('frEnabled').checked = true;
+      $('frPage').value = String(defaultP);
+      setFrMode('existing');
+      populateFixedCategorySelect(defaultP);
+      $('frNewCatIcon').value = '';
+      $('frNewCatName').value = '';
+      $('frTitle').value = '';
+      $('frAmount').value = '';
+      $('frDay').value = 28;
+      $('frPm').value = 'クレジットカード';
+      const now = new Date();
+      $('frStartMonth').value = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      $('frEndMonth').value = '';
+      $('btnDeleteFixedRule').style.display = 'none';
+    }
+    $('fixedEditOverlay').classList.add('open');
+  }
+
+  // CSV Parser (handles quotes, UTF-8 / Shift-JIS)
+  function parseCsvText(text) {
+    const rows = [];
+    let row = [];
+    let cur = '';
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      const next = text[i + 1];
+      if (inQuotes) {
+        if (c === '"' && next === '"') { cur += '"'; i++; }
+        else if (c === '"') inQuotes = false;
+        else cur += c;
+      } else {
+        if (c === '"') inQuotes = true;
+        else if (c === ',') { row.push(cur); cur = ''; }
+        else if (c === '\r' && next === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; i++; }
+        else if (c === '\n' || c === '\r') { row.push(cur); rows.push(row); row = []; cur = ''; }
+        else cur += c;
+      }
+    }
+    if (cur.length > 0 || row.length > 0) { row.push(cur); rows.push(row); }
+    return rows.filter(r => r.some(cell => cell.trim() !== ''));
+  }
+
+  function decodeFileBuffer(buf) {
+    const u8 = new Uint8Array(buf);
+    const utf8Text = new TextDecoder('utf-8', { fatal: false }).decode(u8);
+    if (!utf8Text.includes('\uFFFD')) return utf8Text;
+    try { return new TextDecoder('shift_jis').decode(u8); } catch (e) { return utf8Text; }
+  }
+
+  function importCsvFile(file) {
+    const mode = $('csvImportMode').value; // dedupe | replace_all | replace_page
+    const targetPageSetting = $('csvTargetPage').value; // auto | 1 | 2 | 3 | 5
+    const only2023 = $('csvOnly2023').checked;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = decodeFileBuffer(e.target.result).replace(/^\uFEFF/, '');
+      const rows = parseCsvText(text);
+      if (rows.length < 2) { toast('有効なCSV行が見つかりませんでした'); return; }
+
+      const header = rows[0].map(h => h.trim());
+      const idxDate = header.findIndex(h => h.includes('日付'));
+      const idxCat = header.findIndex(h => h.includes('費目'));
+      const idxNote = header.findIndex(h => h.includes('内容') || h.includes('メモ'));
+      const idxInc = header.findIndex(h => h.includes('収入'));
+      const idxExp = header.findIndex(h => h.includes('支出') || h.includes('金額'));
+      const idxPm = header.findIndex(h => h.includes('決済'));
+      const idxPage = header.findIndex(h => h.includes('ページ') || h.toLowerCase() === 'page');
+
+      if (idxDate === -1 || idxCat === -1 || idxExp === -1) {
+        toast('CSVヘッダー（日付, 費目, 支出）が見つかりません');
+        return;
+      }
+
+      // Handle Replace modes BEFORE importing
+      if (mode === 'replace_all') {
+        state.transactions = [];
+      } else if (mode === 'replace_page') {
+        const pNum = targetPageSetting === 'auto' ? currentPage : Number(targetPageSetting);
+        const catIdsOnPage = new Set(state.categories.filter(c => c.page === pNum).map(c => c.id));
+        state.transactions = state.transactions.filter(t => !catIdsOnPage.has(t.categoryId));
+      }
+
+      const existingSet = new Set(state.transactions.map(txFingerprint));
+      let added = 0;
+      let skipped = 0;
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const rawDate = (r[idxDate] || '').trim().replace(/\//g, '-');
+        if (!/^\d{4}-\d{1,2}-\d{1,2}$/.test(rawDate)) continue;
+        const [y, m, d] = rawDate.split('-').map(Number);
+        const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        if (only2023 && dateStr < '2023-01-01') continue;
+
+        const rawCat = (r[idxCat] || '').trim();
+        if (!rawCat) continue;
+
+        const expVal = Number(String(r[idxExp] || '').replace(/[,¥円\s]/g, '')) || 0;
+        const incVal = idxInc >= 0 ? (Number(String(r[idxInc] || '').replace(/[,¥円\s]/g, '')) || 0) : 0;
+        const amount = expVal > 0 ? expVal : (incVal > 0 ? -incVal : 0);
+        if (amount === 0) continue;
+
+        const note = idxNote >= 0 ? (r[idxNote] || '').trim() : '';
+        const pm = idxPm >= 0 ? ((r[idxPm] || '').trim() || 'クレジットカード') : 'クレジットカード';
+
+        // Decide target page
+        let csvPage = null;
+        if (idxPage >= 0) {
+          const parsedP = Number(String(r[idxPage] || '').trim());
+          if ([1, 2, 3, 5].includes(parsedP)) csvPage = parsedP;
+        }
+        const forcedPage = targetPageSetting !== 'auto' ? Number(targetPageSetting) : null;
+
+        // Match existing category by normalized full label or name
+        const normRaw = normalizeText(rawCat);
+        let cat = state.categories.find(c =>
+          normalizeText(c.name) === normRaw || normalizeText(catLabel(c)) === normRaw
+        );
+
+        if (!cat) {
+          const newPage = forcedPage || csvPage || 2;
+          cat = { id: `c_${Date.now()}_${i}`, page: newPage, icon: '', name: rawCat };
+          state.categories.push(cat);
+        } else if (forcedPage && cat.page !== forcedPage) {
+          // If user explicitly forced a target page, find or create a category on that page
+          let catOnPage = state.categories.find(c =>
+            c.page === forcedPage && (normalizeText(c.name) === normRaw || normalizeText(catLabel(c)) === normRaw)
+          );
+          if (!catOnPage) {
+            catOnPage = { id: `c_${Date.now()}_p${forcedPage}_${i}`, page: forcedPage, icon: cat.icon || '', name: cat.name };
+            state.categories.push(catOnPage);
+          }
+          cat = catOnPage;
+        }
+
+        const txObj = {
+          id: `tx_csv_${Date.now()}_${i}`,
+          date: dateStr,
+          categoryId: cat.id,
+          note,
+          amount,
+          paymentMethod: pm,
+        };
+
+        const fp = txFingerprint(txObj);
+        if (mode === 'dedupe' && existingSet.has(fp)) {
+          skipped++;
+          continue;
+        }
+        existingSet.add(fp);
+        state.transactions.push(txObj);
+        added++;
+      }
+
+      saveState();
+      renderTable();
+      $('settingsOverlay').classList.remove('open');
+      toast(`取り込み完了: ${added}件追加` + (skipped > 0 ? `（重複${skipped}件スキップ）` : ''));
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function exportCsv() {
+    const header = ['日付', '費目', '内容', '収入', '支出', '決済方法', 'ページ'];
+    const lines = [header.join(',')];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const sorted = [...state.transactions].sort((a, b) => a.date.localeCompare(b.date));
+    for (const t of sorted) {
+      const cat = state.categories.find(c => c.id === t.categoryId);
+      const isInc = Number(t.amount) < 0;
+      lines.push([
+        t.date,
+        esc(cat ? catLabel(cat) : ''),
+        esc(t.note || ''),
+        isInc ? Math.abs(t.amount) : '',
+        isInc ? '' : t.amount,
+        esc(t.paymentMethod || ''),
+        cat ? cat.page : 2
+      ].join(','));
+    }
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kakeibo_backup_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('CSVを書き出しました');
+  }
+
+  function bindEvents() {
+    $('btnPrevYear').addEventListener('click', () => { currentYear--; renderTable(); });
+    $('btnNextYear').addEventListener('click', () => { currentYear++; renderTable(); });
+    $('btnThisMonth').addEventListener('click', () => {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      detailMonth = now.getMonth() + 1;
+      renderTable();
+      scrollToMonth(detailMonth);
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentPage = Number(btn.dataset.page);
+        renderTable();
+      });
+    });
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => $(btn.dataset.close).classList.remove('open'));
+    });
+
+    $('btnAddCat').addEventListener('click', () => openCatModal(null));
+    $('btnAddCatTop').addEventListener('click', () => openCatModal(null));
+    $('btnSettings').addEventListener('click', () => $('settingsOverlay').classList.add('open'));
+    $('btnFixed').addEventListener('click', () => { renderFixedRules(); $('fixedOverlay').classList.add('open'); });
+
+    // Detail view
+    $('btnCloseDetail').addEventListener('click', () => $('detailOverlay').classList.remove('open'));
+    $('btnEditCatFromDetail').addEventListener('click', () => openCatModal(detailCatId));
+    $('btnDetailPrevMonth').addEventListener('click', () => {
+      if (detailMonth === 1) { detailMonth = 12; currentYear--; } else detailMonth--;
+      renderDetail(); renderTable();
+    });
+    $('btnDetailNextMonth').addEventListener('click', () => {
+      if (detailMonth === 12) { detailMonth = 1; currentYear++; } else detailMonth++;
+      renderDetail(); renderTable();
+    });
+    $('btnDetailAdd').addEventListener('click', () => openNumpad({ categoryId: detailCatId, month: detailMonth }));
+
+    // Numpad
+    document.querySelectorAll('.np-key, .np-tax-btn').forEach(b => {
+      b.addEventListener('click', () => handleNumpadKey(b.dataset.k));
+    });
+    $('npPmBtn').addEventListener('click', () => {
+      const idx = PM_LIST.findIndex(p => p.key === npPm);
+      npPm = PM_LIST[(idx + 1) % PM_LIST.length].key;
+      updateNumpadDisplay();
+    });
+    $('npCancel').addEventListener('click', () => $('numpadOverlay').classList.remove('open'));
+    $('npSubmit').addEventListener('click', () => {
+      const val = npExpr ? evalExprSafe(npExpr + npCurrent) : Number(npCurrent) || 0;
+      const dateVal = $('npDate').value;
+      const catId = $('npCat').value;
+      const note = $('npNote').value.trim();
+      if (!dateVal || !catId) { toast('日付と費目を確認してください'); return; }
+
+      if (npEditingTxId) {
+        const tx = state.transactions.find(x => x.id === npEditingTxId);
+        if (tx) {
+          tx.date = dateVal; tx.categoryId = catId; tx.note = note;
+          tx.amount = val; tx.paymentMethod = npPm; delete tx.isSample;
+        }
+      } else {
+        state.transactions.push({
+          id: `tx_${Date.now()}`, date: dateVal, categoryId: catId,
+          note, amount: val, paymentMethod: npPm
+        });
+      }
+      saveState();
+      $('numpadOverlay').classList.remove('open');
+      renderTable();
+      if ($('detailOverlay').classList.contains('open')) renderDetail();
+      toast('記入しました');
+    });
+    $('npDelete').addEventListener('click', () => {
+      if (!npEditingTxId) return;
+      const tx = state.transactions.find(x => x.id === npEditingTxId);
+      if (tx && tx.sourceRuleId) {
+        const r = state.fixedRules.find(x => x.id === tx.sourceRuleId);
+        if (r) {
+          if (!Array.isArray(r.skippedKeys)) r.skippedKeys = [];
+          r.skippedKeys.push(tx.date.slice(0, 7));
+        }
+      }
+      state.transactions = state.transactions.filter(x => x.id !== npEditingTxId);
+      saveState();
+      $('numpadOverlay').classList.remove('open');
+      renderTable();
+      if ($('detailOverlay').classList.contains('open')) renderDetail();
+      toast('削除しました');
+    });
+
+    // Category modal
+    $('btnSaveCat').addEventListener('click', () => {
+      const icon = $('catIconInput').value.trim();
+      const name = $('catNameInput').value.trim();
+      const page = Number($('catPageInput').value);
+      if (!name) { toast('項目名を入力してください'); return; }
+      if (editingCatId) {
+        const c = state.categories.find(x => x.id === editingCatId);
+        if (c) { c.icon = icon; c.name = name; c.page = page; }
+      } else {
+        state.categories.push({ id: `c_${Date.now()}`, page, icon, name });
+      }
+      saveState();
+      $('catOverlay').classList.remove('open');
+      renderTable();
+      if ($('detailOverlay').classList.contains('open')) renderDetail();
+      toast('費目を保存しました');
+    });
+    $('btnDeleteCat').addEventListener('click', () => {
+      if (!editingCatId) return;
+      if (!confirm('この費目を削除しますか？（関連する明細は残ります）')) return;
+      state.categories = state.categories.filter(c => c.id !== editingCatId);
+      saveState();
+      $('catOverlay').classList.remove('open');
+      $('detailOverlay').classList.remove('open');
+      renderTable();
+      toast('費目を削除しました');
+    });
+
+    // Fixed rule modal
+    $('btnAddFixedRule').addEventListener('click', () => openFixedEdit(null));
+    $('btnApplyFixedNow').addEventListener('click', () => {
+      const cnt = applyFixedRules();
+      renderTable();
+      renderFixedRules();
+      toast(cnt > 0 ? `固定費を${cnt}件自動反映しました` : '新規反映対象の固定費はありません');
+    });
+    $('frPage').addEventListener('change', () => populateFixedCategorySelect($('frPage').value));
+    $('frModeExisting').addEventListener('click', () => setFrMode('existing'));
+    $('frModeNew').addEventListener('click', () => setFrMode('new'));
+
+    $('btnSaveFixedRule').addEventListener('click', () => {
+      const p = Number($('frPage').value);
+      let catId = $('frCatSelect').value;
+      if (frMode === 'new') {
+        const nName = $('frNewCatName').value.trim();
+        if (!nName) { toast('新しい項目名を入力してください'); return; }
+        const nCat = { id: `c_${Date.now()}`, page: p, icon: $('frNewCatIcon').value.trim(), name: nName };
+        state.categories.push(nCat);
+        catId = nCat.id;
+      } else if (!catId) {
+        toast('項目を選ぶか、「新規項目を追加」を選んでください');
+        return;
+      }
+      const ruleData = {
+        id: editingRuleId || `fr_${Date.now()}`,
+        enabled: $('frEnabled').checked,
+        categoryId: catId,
+        title: $('frTitle').value.trim() || '固定費',
+        amount: Number($('frAmount').value) || 0,
+        dayOfMonth: clampDay(2026, 1, $('frDay').value),
+        paymentMethod: $('frPm').value,
+        startMonth: $('frStartMonth').value || `${currentYear}-01`,
+        endMonth: $('frEndMonth').value || '',
+      };
+      if (editingRuleId) {
+        const existing = state.fixedRules.find(x => x.id === editingRuleId);
+        if (existing) Object.assign(existing, ruleData);
+      } else {
+        state.fixedRules.push({ ...ruleData, generatedKeys: [], skippedKeys: [] });
+      }
+      saveState();
+      $('fixedEditOverlay').classList.remove('open');
+      renderFixedRules();
+      renderTable();
+      toast('固定費ルールを保存しました');
+    });
+    $('btnDeleteFixedRule').addEventListener('click', () => {
+      if (!editingRuleId) return;
+      state.fixedRules = state.fixedRules.filter(x => x.id !== editingRuleId);
+      saveState();
+      $('fixedEditOverlay').classList.remove('open');
+      renderFixedRules();
+      toast('ルールを削除しました');
+    });
+
+    // Settings / CSV
+    $('btnImportCsv').addEventListener('click', () => {
+      $('csvFileInput').value = '';
+      $('csvFileInput').click();
+    });
+    $('csvFileInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (f) importCsvFile(f);
+    });
+    $('btnExportCsv').addEventListener('click', exportCsv);
+
+    $('btnClearSample').addEventListener('click', () => {
+      const before = state.transactions.length;
+      state.transactions = state.transactions.filter(t => !t.isSample && !String(t.id).startsWith('s_'));
+      const removed = before - state.transactions.length;
+      saveState();
+      renderTable();
+      $('settingsOverlay').classList.remove('open');
+      toast(`サンプルデータを${removed}件削除しました`);
+    });
+    $('btnClearAll').addEventListener('click', () => {
+      if (!confirm('すべての明細を削除しますか？（費目や固定費ルールは残ります）')) return;
+      state.transactions = [];
+      saveState();
+      renderTable();
+      $('settingsOverlay').classList.remove('open');
+      toast('全明細をクリアしました');
+    });
+  }
+
+  // Init
+  bindEvents();
+  const autoAdded = applyFixedRules();
+  renderTable();
+  scrollToMonth(12);
+  if (autoAdded > 0) toast(`固定費を${autoAdded}件自動入力しました`);
+})();
+</script>
 </body>
 </html>
