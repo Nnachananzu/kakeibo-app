@@ -97,9 +97,7 @@
     display: flex; align-items: center; padding: 0 8px;
     white-space: nowrap;
   }
-  .s-row-months {
-    display: flex;
-  }
+  .s-row-months { display: flex; }
   .s-m-head {
     width: 88px; flex-shrink: 0; height: var(--head-h);
     background: var(--blue-header); color: var(--blue-dark);
@@ -108,9 +106,7 @@
     border-right: 1px solid #C5E8FA;
     display: flex; align-items: center; justify-content: center;
   }
-  .s-m-head.total-col {
-    width: 96px; background: #CBEBFB;
-  }
+  .s-m-head.total-col { width: 96px; background: #CBEBFB; }
 
   .cat-cell {
     height: var(--row-h);
@@ -151,9 +147,7 @@
     border-right: 1px solid #E5F4FC;
     font-size: 13px;
   }
-  .val-cell.total-col {
-    width: 96px;
-  }
+  .val-cell.total-col { width: 96px; }
   .plus-mini {
     width: 20px; height: 20px; border-radius: 50%;
     border: 1.5px solid #93D5F7; color: var(--blue);
@@ -191,6 +185,7 @@
   }
   .overlay.open { display: flex; }
   .overlay.center { align-items: center; padding: 12px; }
+  .overlay.action-pop { z-index: 70; background: rgba(15,23,42,0.28); align-items: center; padding: 16px; }
 
   .detail-sheet {
     width: 100%; max-width: 520px; height: 100dvh; background: #fff;
@@ -251,6 +246,33 @@
     display: flex; align-items: center; justify-content: space-between;
     font-size: 11px; color: var(--blue-dark); font-variant-numeric: tabular-nums;
   }
+
+  /* Transaction Action Popover (訂正する / 複製する / 削除する) */
+  .tx-action-card {
+    width: 240px; background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-radius: 22px; padding: 12px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.22);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .tx-action-btn {
+    border: none; border-radius: 999px; padding: 13px 16px;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+    background: #EFEFF4; color: #1E293B; text-align: center;
+  }
+  .tx-action-btn:active { background: #E2E8F0; }
+  .tx-action-btn.danger { color: #E11D48; }
+
+  /* Reorder Row inside Category Modal */
+  .move-row {
+    display: flex; gap: 8px; margin-bottom: 12px;
+  }
+  .move-btn {
+    flex: 1; padding: 9px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: #F8FCFF; color: var(--blue-dark); font-size: 13px; font-weight: 700;
+    cursor: pointer;
+  }
+  .move-btn:disabled { opacity: 0.4; cursor: default; }
 
   /* Modal Card */
   .modal-card {
@@ -406,7 +428,7 @@
     <div class="add-cat-bar" id="addCatBar">
       <button class="add-cat-btn" id="btnAddCat">＋ このページに項目を追加</button>
       <div style="font-size:11px; color:#64748B; margin-top:6px;">
-        ←→ 右側を横スクロールで1月〜12月・合計を表示 ／ セルの「＋」でテンキー入力
+        項目名タップで内訳表示 ／ ✎タップで名前変更・上下並び替え
       </div>
     </div>
   </div>
@@ -453,8 +475,17 @@
   </div>
 </div>
 
+<!-- Transaction Action Popover (訂正する / 複製する / 削除する) -->
+<div class="overlay action-pop" id="txActionOverlay">
+  <div class="tx-action-card">
+    <button class="tx-action-btn" id="txActEdit">訂正する</button>
+    <button class="tx-action-btn" id="txActDup">複製する</button>
+    <button class="tx-action-btn danger" id="txActDelete">削除する</button>
+  </div>
+</div>
+
 <!-- Numpad Modal -->
-<div class="overlay center" id="numpadOverlay">
+<div class="overlay center" id="numpadOverlay" style="z-index:80;">
   <div class="numpad-card">
     <div class="np-screen">
       <div class="np-top">
@@ -506,12 +537,19 @@
   </div>
 </div>
 
-<!-- Category Edit Modal -->
-<div class="overlay center" id="catOverlay">
+<!-- Category Edit & Reorder Modal -->
+<div class="overlay center" id="catOverlay" style="z-index:80;">
   <div class="modal-card">
     <div class="modal-head">
       <h3 id="catModalTitle">費目を編集</h3>
       <button class="close-btn" data-close="catOverlay">✕</button>
+    </div>
+    <div id="catMoveWrap" style="display:none;">
+      <label style="display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px;">表示順の並び替え</label>
+      <div class="move-row">
+        <button type="button" class="move-btn" id="btnCatMoveUp">▲ 上へ移動</button>
+        <button type="button" class="move-btn" id="btnCatMoveDown">▼ 下へ移動</button>
+      </div>
     </div>
     <div class="grid-2">
       <div class="field">
@@ -569,7 +607,6 @@
       <span style="font-size:13px; font-weight:700;">自動入力を有効にする</span>
       <label class="switch"><input type="checkbox" id="frEnabled" checked><span class="slider"></span></label>
     </div>
-
     <div class="field">
       <label>1. 対象ページ</label>
       <select id="frPage">
@@ -579,7 +616,6 @@
         <option value="5">5ページ目（フリー枠）</option>
       </select>
     </div>
-
     <div class="field">
       <label>2. 紐づける項目</label>
       <div class="seg">
@@ -599,7 +635,6 @@
         </div>
       </div>
     </div>
-
     <div class="field">
       <label>タイトル／メモ</label>
       <input type="text" id="frTitle" placeholder="例: ステラ支払い" />
@@ -648,7 +683,6 @@
       <h3>⚙️ 設定・CSV連携</h3>
       <button class="close-btn" data-close="settingsOverlay">✕</button>
     </div>
-
     <div class="field">
       <label>CSV取り込みモード（重複防止）</label>
       <select id="csvImportMode">
@@ -657,7 +691,6 @@
         <option value="replace_page">取り込み先ページのデータだけ消去して置換</option>
       </select>
     </div>
-
     <div class="field">
       <label>取り込み先ページ（ページ振り分け）</label>
       <select id="csvTargetPage">
@@ -667,29 +700,17 @@
         <option value="3">すべて 3ページ目 へ取り込む</option>
         <option value="5">すべて 5ページ目 へ取り込む</option>
       </select>
-      <div class="hint-box" style="margin-top:6px;">
-        ※「既存費目のページを維持」は、すでに登録されている費目ならそのページへ振り分けます。<br/>
-        ※ CSVにページ列がある場合はそのページ番号（1,2,3,5）を優先します。
-      </div>
     </div>
-
     <div class="field" style="display:flex; align-items:center; gap:8px;">
       <input type="checkbox" id="csvOnly2023" checked style="width:auto;" />
       <label for="csvOnly2023" style="margin:0; cursor:pointer;">2023年以降のデータのみ取り込む</label>
     </div>
-
     <div class="btn-row">
       <button class="btn btn-primary" id="btnImportCsv">📥 CSVを取り込む</button>
       <button class="btn btn-outline" id="btnExportCsv">📤 CSV書き出し</button>
     </div>
     <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
-
     <hr style="border:none; border-top:1px solid #E2E8F0; margin:16px 0;" />
-
-    <div class="hint-box" style="margin-bottom:10px;">
-      <strong>データリセット</strong><br/>
-      サンプルデータや重複データだけをスッキリ消したい場合はこちらを使ってください。
-    </div>
     <div class="btn-row">
       <button class="btn btn-danger" id="btnClearSample">サンプルデータのみ削除</button>
       <button class="btn btn-danger" id="btnClearAll">全明細を空にする</button>
@@ -763,6 +784,7 @@
   let currentPage = 2;
   let selectedCatId = 'c_espot';
   let selectedTxId = null;
+  let actionTxId = null;
   let detailCatId = null;
   let detailMonth = 12;
   let npEditingTxId = null;
@@ -855,6 +877,53 @@
     return `残り ${Math.max(0, total - done)}回`;
   }
 
+  // Move category up/down within the same page
+  function moveCategory(catId, dir) {
+    const cat = state.categories.find(c => c.id === catId);
+    if (!cat) return;
+    const samePageIndices = [];
+    state.categories.forEach((c, idx) => {
+      if (c.page === cat.page) samePageIndices.push(idx);
+    });
+    const pos = samePageIndices.findIndex(i => state.categories[i].id === catId);
+    const targetPos = pos + dir;
+    if (pos === -1 || targetPos < 0 || targetPos >= samePageIndices.length) return;
+    const iA = samePageIndices[pos];
+    const iB = samePageIndices[targetPos];
+    const tmp = state.categories[iA];
+    state.categories[iA] = state.categories[iB];
+    state.categories[iB] = tmp;
+    saveState();
+    renderTable();
+    updateCatMoveButtons();
+  }
+
+  function updateCatMoveButtons() {
+    if (!editingCatId) return;
+    const cat = state.categories.find(c => c.id === editingCatId);
+    if (!cat) return;
+    const samePage = state.categories.filter(c => c.page === cat.page);
+    const pos = samePage.findIndex(c => c.id === editingCatId);
+    $('btnCatMoveUp').disabled = pos <= 0;
+    $('btnCatMoveDown').disabled = pos === -1 || pos >= samePage.length - 1;
+  }
+
+  function deleteTransactionById(txId) {
+    const tx = state.transactions.find(x => x.id === txId);
+    if (tx && tx.sourceRuleId) {
+      const r = state.fixedRules.find(x => x.id === tx.sourceRuleId);
+      if (r) {
+        if (!Array.isArray(r.skippedKeys)) r.skippedKeys = [];
+        r.skippedKeys.push(tx.date.slice(0, 7));
+      }
+    }
+    state.transactions = state.transactions.filter(x => x.id !== txId);
+    saveState();
+    renderTable();
+    if ($('detailOverlay').classList.contains('open')) renderDetail();
+    toast('削除しました');
+  }
+
   function renderTable() {
     $('yearLabel').textContent = `${currentYear}年`;
     $('pageBadge').textContent = `${currentPage}ページ目`;
@@ -916,7 +985,7 @@
         const sel = cat.id === selectedCatId ? 'selected' : '';
         leftHtml += `<div class="cat-cell ${sel}" data-open-detail="${cat.id}">
           <span class="cat-name-text">${escapeHtml(catLabel(cat))}</span>
-          <button class="edit-mini" data-edit-cat="${cat.id}" title="項目名を変更">✎</button>
+          <button class="edit-mini" data-edit-cat="${cat.id}" title="項目名・並び順">✎</button>
         </div>`;
 
         rightHtml += `<div class="val-row ${sel}">`;
@@ -964,9 +1033,14 @@
       });
     });
     root.querySelectorAll('[data-add-tx]').forEach(el => {
-      el.addEventListener('click', () => {
+      el.addEventListener('click', (e) => {
         selectedCatId = el.dataset.addTx;
-        openNumpad({ categoryId: selectedCatId, month: Number(el.dataset.month) });
+        const m = Number(el.dataset.month);
+        if (e.target.closest('.plus-mini')) {
+          openNumpad({ categoryId: selectedCatId, month: m });
+        } else {
+          openDetail(selectedCatId, m);
+        }
         renderTable();
       });
     });
@@ -1023,9 +1097,9 @@
       container.querySelectorAll('.tx-row').forEach(row => {
         row.addEventListener('click', () => {
           selectedTxId = row.dataset.txId;
-          const tx = state.transactions.find(x => x.id === selectedTxId);
+          actionTxId = row.dataset.txId;
           renderDetail();
-          if (tx) openNumpad({ tx });
+          $('txActionOverlay').classList.add('open');
         });
       });
     }
@@ -1130,16 +1204,19 @@
     if (catId) {
       const c = state.categories.find(x => x.id === catId);
       if (!c) return;
-      $('catModalTitle').textContent = '費目を編集';
+      $('catModalTitle').textContent = '費目を編集・並び替え';
       $('catIconInput').value = c.icon || '';
       $('catNameInput').value = c.name || '';
       $('catPageInput').value = String(c.page);
+      $('catMoveWrap').style.display = 'block';
       $('btnDeleteCat').style.display = 'block';
+      updateCatMoveButtons();
     } else {
       $('catModalTitle').textContent = '新しい費目を追加';
       $('catIconInput').value = '';
       $('catNameInput').value = '';
       $('catPageInput').value = String(currentPage === 4 ? 2 : currentPage);
+      $('catMoveWrap').style.display = 'none';
       $('btnDeleteCat').style.display = 'none';
     }
     $('catOverlay').classList.add('open');
@@ -1455,6 +1532,39 @@
     });
     $('btnDetailAdd').addEventListener('click', () => openNumpad({ categoryId: detailCatId, month: detailMonth }));
 
+    // Transaction Action Popover (訂正する / 複製する / 削除する)
+    $('txActionOverlay').addEventListener('click', (e) => {
+      if (e.target === $('txActionOverlay')) $('txActionOverlay').classList.remove('open');
+    });
+    $('txActEdit').addEventListener('click', () => {
+      const tx = state.transactions.find(x => x.id === actionTxId);
+      $('txActionOverlay').classList.remove('open');
+      if (tx) openNumpad({ tx });
+    });
+    $('txActDup').addEventListener('click', () => {
+      const tx = state.transactions.find(x => x.id === actionTxId);
+      $('txActionOverlay').classList.remove('open');
+      if (tx) {
+        state.transactions.push({
+          id: `tx_dup_${Date.now()}`,
+          date: tx.date,
+          categoryId: tx.categoryId,
+          note: tx.note || '',
+          amount: tx.amount,
+          paymentMethod: tx.paymentMethod || 'クレジットカード',
+        });
+        saveState();
+        renderDetail();
+        renderTable();
+        toast('明細を複製しました');
+      }
+    });
+    $('txActDelete').addEventListener('click', () => {
+      $('txActionOverlay').classList.remove('open');
+      if (actionTxId) deleteTransactionById(actionTxId);
+    });
+
+    // Numpad
     document.querySelectorAll('.np-key, .np-tax-btn').forEach(b => {
       b.addEventListener('click', () => handleNumpadKey(b.dataset.k));
     });
@@ -1490,22 +1600,13 @@
     });
     $('npDelete').addEventListener('click', () => {
       if (!npEditingTxId) return;
-      const tx = state.transactions.find(x => x.id === npEditingTxId);
-      if (tx && tx.sourceRuleId) {
-        const r = state.fixedRules.find(x => x.id === tx.sourceRuleId);
-        if (r) {
-          if (!Array.isArray(r.skippedKeys)) r.skippedKeys = [];
-          r.skippedKeys.push(tx.date.slice(0, 7));
-        }
-      }
-      state.transactions = state.transactions.filter(x => x.id !== npEditingTxId);
-      saveState();
       $('numpadOverlay').classList.remove('open');
-      renderTable();
-      if ($('detailOverlay').classList.contains('open')) renderDetail();
-      toast('削除しました');
+      deleteTransactionById(npEditingTxId);
     });
 
+    // Category modal & reorder
+    $('btnCatMoveUp').addEventListener('click', () => moveCategory(editingCatId, -1));
+    $('btnCatMoveDown').addEventListener('click', () => moveCategory(editingCatId, 1));
     $('btnSaveCat').addEventListener('click', () => {
       const icon = $('catIconInput').value.trim();
       const name = $('catNameInput').value.trim();
@@ -1534,6 +1635,7 @@
       toast('費目を削除しました');
     });
 
+    // Fixed rule modal
     $('btnAddFixedRule').addEventListener('click', () => openFixedEdit(null));
     $('btnApplyFixedNow').addEventListener('click', () => {
       const cnt = applyFixedRules();
