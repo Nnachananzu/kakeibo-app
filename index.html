@@ -385,12 +385,20 @@
     padding: 8px 10px; font-size: 12px; color: #475569; line-height: 1.5;
   }
   .toast {
-    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
-    background: rgba(15,23,42,0.9); color: #fff; padding: 8px 14px;
+    position: fixed; bottom: calc(env(safe-area-inset-bottom) + 72px); left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.92); color: #fff; padding: 8px 8px 8px 14px;
     border-radius: 999px; font-size: 12px; font-weight: 700;
     z-index: 100; display: none; white-space: nowrap;
+    align-items: center; gap: 10px;
+    box-shadow: 0 6px 20px rgba(15,23,42,0.35);
   }
-  .toast.show { display: block; }
+  .toast.show { display: flex; }
+  .toast-undo {
+    border: none; background: var(--blue); color: #fff;
+    border-radius: 999px; padding: 6px 12px;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .toast-undo:active { background: var(--blue-dark); }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 </style>
 </head>
@@ -717,7 +725,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button type="button" class="toast-undo" id="toastUndo" style="display:none;">元に戻す</button></div>
 
 <script>
 (() => {
@@ -798,13 +806,41 @@
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => Number(n || 0).toLocaleString('ja-JP');
   const saveState = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  // Undo: 削除などの直前の状態を丸ごと控えておき、トーストの「元に戻す」で復元する
+  let undoSnapshot = null;
+  const takeSnapshot = () => JSON.stringify(state);
   const toast = (msg) => {
+    undoSnapshot = null;
     const el = $('toast');
-    el.textContent = msg;
+    $('toastMsg').textContent = msg;
+    $('toastUndo').style.display = 'none';
     el.classList.add('show');
     clearTimeout(toast._t);
     toast._t = setTimeout(() => el.classList.remove('show'), 2600);
   };
+  const toastWithUndo = (msg, snapshot) => {
+    undoSnapshot = snapshot;
+    const el = $('toast');
+    $('toastMsg').textContent = msg;
+    $('toastUndo').style.display = '';
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    // うっかり削除に気づいて押せるよう、通常より長めの8秒表示する
+    toast._t = setTimeout(() => {
+      el.classList.remove('show');
+      undoSnapshot = null;
+    }, 8000);
+  };
+  $('toastUndo').addEventListener('click', () => {
+    if (!undoSnapshot) return;
+    state = JSON.parse(undoSnapshot);
+    undoSnapshot = null;
+    saveState();
+    renderTable();
+    if ($('detailOverlay').classList.contains('open')) renderDetail();
+    if ($('fixedOverlay').classList.contains('open')) renderFixedRules();
+    toast('元に戻しました');
+  });
   const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
@@ -908,6 +944,7 @@
   }
 
   function deleteTransactionById(txId) {
+    const snapshot = takeSnapshot();
     const tx = state.transactions.find(x => x.id === txId);
     if (tx && tx.sourceRuleId) {
       const r = state.fixedRules.find(x => x.id === tx.sourceRuleId);
@@ -920,7 +957,7 @@
     saveState();
     renderTable();
     if ($('detailOverlay').classList.contains('open')) renderDetail();
-    toast('削除しました');
+    toastWithUndo('削除しました', snapshot);
   }
 
   function renderTable() {
@@ -1379,6 +1416,7 @@
         return;
       }
 
+      const snapshot = takeSnapshot();
       if (mode === 'replace_all') {
         state.transactions = [];
       } else if (mode === 'replace_page') {
@@ -1459,7 +1497,7 @@
       saveState();
       renderTable();
       $('settingsOverlay').classList.remove('open');
-      toast(`取り込み完了: ${added}件追加` + (skipped > 0 ? `（重複${skipped}件スキップ）` : ''));
+      toastWithUndo(`取り込み完了: ${added}件追加` + (skipped > 0 ? `（重複${skipped}件スキップ）` : ''), snapshot);
     };
     reader.readAsArrayBuffer(file);
   }
@@ -1626,12 +1664,13 @@
     $('btnDeleteCat').addEventListener('click', () => {
       if (!editingCatId) return;
       if (!confirm('この費目を削除しますか？（関連する明細は残ります）')) return;
+      const snapshot = takeSnapshot();
       state.categories = state.categories.filter(c => c.id !== editingCatId);
       saveState();
       $('catOverlay').classList.remove('open');
       $('detailOverlay').classList.remove('open');
       renderTable();
-      toast('費目を削除しました');
+      toastWithUndo('費目を削除しました', snapshot);
     });
 
     // Fixed rule modal
@@ -1684,11 +1723,12 @@
     });
     $('btnDeleteFixedRule').addEventListener('click', () => {
       if (!editingRuleId) return;
+      const snapshot = takeSnapshot();
       state.fixedRules = state.fixedRules.filter(x => x.id !== editingRuleId);
       saveState();
       $('fixedEditOverlay').classList.remove('open');
       renderFixedRules();
-      toast('ルールを削除しました');
+      toastWithUndo('ルールを削除しました', snapshot);
     });
 
     $('btnImportCsv').addEventListener('click', () => {
@@ -1702,21 +1742,24 @@
     $('btnExportCsv').addEventListener('click', exportCsv);
 
     $('btnClearSample').addEventListener('click', () => {
+      const snapshot = takeSnapshot();
       const before = state.transactions.length;
       state.transactions = state.transactions.filter(t => !t.isSample && !String(t.id).startsWith('s_'));
       const removed = before - state.transactions.length;
       saveState();
       renderTable();
       $('settingsOverlay').classList.remove('open');
-      toast(`サンプルデータを${removed}件削除しました`);
+      if (removed > 0) toastWithUndo(`サンプルデータを${removed}件削除しました`, snapshot);
+      else toast('サンプルデータはありませんでした');
     });
     $('btnClearAll').addEventListener('click', () => {
       if (!confirm('すべての明細を削除しますか？（費目や固定費ルールは残ります）')) return;
+      const snapshot = takeSnapshot();
       state.transactions = [];
       saveState();
       renderTable();
       $('settingsOverlay').classList.remove('open');
-      toast('全明細をクリアしました');
+      toastWithUndo('全明細をクリアしました', snapshot);
     });
   }
 
